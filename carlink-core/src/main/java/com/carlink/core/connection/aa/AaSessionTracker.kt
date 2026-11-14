@@ -74,6 +74,7 @@ internal class AaSessionTracker(
     private var pendingEndSince: Long? = null
     private var phoneJoined = false
     private var readTimeout = false
+    private var readTimeoutDetail: String? = null
     private var refusals = 0
     private var settleTimeouts = 0
     private var bssidUnresolved = 0
@@ -186,7 +187,13 @@ internal class AaSessionTracker(
             }
             EngineEvent.STARVATION_ADVICE.name ->
                 fail(FailureReason.LINK_TOO_WEAK, "${d["sessions"] ?: "several"} sessions in a row carried no video")
-            EngineEvent.LINK_READ_TIMEOUT.name -> { readTimeout = true; emptyList() }
+            EngineEvent.LINK_READ_TIMEOUT.name -> {
+                readTimeout = true
+                readTimeoutDetail = d["stage"]?.let {
+                    "the Android Auto $it read timed out (${d["received"] ?: "?"}/${d["expected"] ?: "?"} bytes)"
+                }
+                emptyList()
+            }
             EngineEvent.BOOT_LOOP_PAUSE.name -> fail(FailureReason.ENGINE, "wireless is paused by the engine's boot-loop guard")
             EngineEvent.USB_PERMISSION_DENIED.name -> fail(FailureReason.USB, "USB access was not allowed")
             EngineEvent.FIRST_VIDEO_FRAME.name -> if (sessionLive) connect(now) else emptyList()
@@ -277,6 +284,12 @@ internal class AaSessionTracker(
         if (connected) return emptyList()
         connected = true
         connectedAt = now
+        // A picture proves the network and Bluetooth handshake succeeded. Old startup failures
+        // must not consume the next reconnect's budget after an unrelated drop.
+        refusals = 0
+        settleTimeouts = 0
+        bssidUnresolved = 0
+        pokeNoAccept = 0
         return listOf(AdapterEvent.Connected)
     }
 
@@ -284,12 +297,14 @@ internal class AaSessionTracker(
         if (!sessionLive && pendingEndSince == null) return emptyList()
         val hadVideo = connected
         val timedOut = readTimeout
+        val timeoutDetail = readTimeoutDetail
         val wasStable = connectedAt?.let { now - it >= limits.stableProjectionMillis } == true
         sessionLive = false
         connected = false
         connectedAt = null
         pendingEndSince = null
         readTimeout = false
+        readTimeoutDetail = null
         phoneJoined = false
         return when {
             userExit -> ended(byUser = true)
@@ -309,16 +324,15 @@ internal class AaSessionTracker(
             else -> {
                 if (wireless && wasStable) losses = 0
                 losses++
-                // Starved (no frame on an established link) or idle for the read timeout: the link
-                // is too weak (DA§3.3.2, §3.3.4). Otherwise an unexplained drop.
+                // An unexpected wireless loss is recoverable. LINK_TOO_WEAK is a historical
+                // enum name, not an RSSI measurement; the UI calls it an interrupted projection.
                 val reason = when {
                     !wireless -> FailureReason.USB
-                    timedOut || !hadVideo -> FailureReason.LINK_TOO_WEAK
-                    else -> FailureReason.ENGINE
+                    else -> FailureReason.LINK_TOO_WEAK
                 }
                 val detail = when {
                     !wireless -> null
-                    timedOut -> "the Android Auto stream timed out"
+                    timedOut -> timeoutDetail ?: "the Android Auto stream timed out"
                     !hadVideo -> "Android Auto stopped before the first picture"
                     else -> null
                 }

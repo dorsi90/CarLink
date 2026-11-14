@@ -68,8 +68,11 @@ object P2pOperatingChannelPolicy {
      *   the failure would be a group that never forms rather than a group on the wrong band.
      * @param useUpperBand ask for UNII-3 instead of UNII-1.
      */
-    fun operatingChannel(sdkInt: Int, requestFiveGhz: Boolean, useUpperBand: Boolean = false): Int = when {
+    // CarLink: an explicit, non-DFS channel takes precedence over the old band-only preference.
+    fun operatingChannel(sdkInt: Int, requestFiveGhz: Boolean, useUpperBand: Boolean = false,
+                         preferredChannel: Int = 0): Int = when {
         !appliesTo(sdkInt) -> CHANNEL_UNRESTRICTED
+        preferredChannel in setOf(1, 6, 11, 36, 40, 44, 48) -> preferredChannel
         !requestFiveGhz -> CHANNEL_UNRESTRICTED
         useUpperBand -> CHANNEL_UPPER
         else -> CHANNEL_LOWER

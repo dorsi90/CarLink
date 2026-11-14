@@ -98,7 +98,7 @@ internal class Preset<T>(
 /** Opens the sheet named by [key] (see [SheetKey]); nothing when the key is null or unknown. */
 @Composable
 internal fun SettingsSheetHost(key: String?, ui: SettingsUi, actions: SettingsActions, onDismiss: () -> Unit) {
-    SheetKey.advanced(key)?.let { setting ->
+    SheetKey.advanced(key)?.let { localizedAdvancedSetting(it) }?.let { setting ->
         val control = setting.control as? Control.Choice ?: return
         ChoiceSheet(setting.title, setting.description, setting.applies == Applies.NEXT_CONNECTION,
             control.options.map { Preset(it.value, it.label) }, ui.advancedValues?.get(setting.id),

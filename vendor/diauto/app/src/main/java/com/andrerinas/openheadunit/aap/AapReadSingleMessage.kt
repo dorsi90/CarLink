@@ -2,6 +2,7 @@ package com.andrerinas.openheadunit.aap
 
 import com.andrerinas.openheadunit.connection.AccessoryConnection
 import com.andrerinas.openheadunit.utils.AppLog
+import android.os.SystemClock // CarLink: diagnose local processing stalls separately from radio loss.
 
 internal class AapReadSingleMessage(
         connection: AccessoryConnection,
@@ -15,6 +16,25 @@ internal class AapReadSingleMessage(
     // CarLink: a message's length is 16-bit, so 64 KB holds any one (was 4 MB of the ':aa' heap).
     private val msgBuffer = ByteArray(64 * 1024)
     private val fragmentSizeBuffer = ByteArray(4)
+    private var lastSlowProcessingLog = -5_000L // CarLink: rate-limit diagnostics on slow head units.
+
+    // CarLink: a TCP timeout is not proof that the Wi-Fi Direct group disconnected.
+    private fun reportTimeout(stage: String, received: Int, expected: Int, timeout: Int) {
+        AppLog.w("AapRead: stream timeout stage=$stage bytes=$received/$expected wait=${timeout}ms; ending the stream, Wi-Fi link state is unknown.")
+        com.andrerinas.openheadunit.HostIntegration.engineEvent(null,
+            com.andrerinas.openheadunit.HostIntegration.EngineEvent.LINK_READ_TIMEOUT,
+            "millis=$timeout;stage=$stage;received=$received;expected=$expected")
+    }
+
+    // CarLink: helps distinguish an app/decoder stall from an idle socket in saved diagnostics.
+    private fun logSlowProcessing(stage: String, started: Long) {
+        val now = SystemClock.elapsedRealtime()
+        val elapsed = now - started
+        if (elapsed >= 500 && now - lastSlowProcessingLog >= 5_000) {
+            lastSlowProcessingLog = now
+            AppLog.w("AapRead: slow local $stage ${elapsed}ms channel=${recvHeader.chan} bytes=${recvHeader.enc_len}; socket reads were waiting for app processing.")
+        }
+    }
 
     override fun doRead(connection: AccessoryConnection): Int {
         try {
@@ -34,12 +54,11 @@ internal class AapReadSingleMessage(
                     return -1
                 }
                 AapReadRecoveryPolicy.Outcome.DISCONNECT_IDLE -> {
-                    AppLog.w("AapRead: WiFi read timeout (${timeout}ms) - connection lost.")
-                    com.andrerinas.openheadunit.HostIntegration.engineEvent(null, // CarLink
-                        com.andrerinas.openheadunit.HostIntegration.EngineEvent.LINK_READ_TIMEOUT, "millis=$timeout")
+                    reportTimeout("header", headerSize, AapMessageIncoming.EncryptedHeader.SIZE, timeout) // CarLink
                     return -1
                 }
                 AapReadRecoveryPolicy.Outcome.DISCONNECT_DESYNC -> {
+                    if (isSocket) reportTimeout("header", headerSize, AapMessageIncoming.EncryptedHeader.SIZE, timeout) // CarLink
                     AppLog.e(
                         "AapRead: partial header, $headerSize of ${AapMessageIncoming.EncryptedHeader.SIZE} bytes. " +
                             "The reader cannot resume the pending frame. Reconnecting to resync."
@@ -77,6 +96,7 @@ internal class AapReadSingleMessage(
                         return -1
                     }
                     else -> {
+                        if (isSocket) reportTimeout("fragment-total", readSize, 4, 10000) // CarLink
                         AppLog.e(
                             "AapRead: fragment total read returned $readSize of 4 - this message's header is " +
                                 "already consumed, so the body would be read as the next header. Disconnecting to resync."
@@ -109,11 +129,10 @@ internal class AapReadSingleMessage(
                     return -1
                 }
                 else -> {
-                    // "got 0" is the timeout catch's return value, not a count: recvBlocking uses
-                    // readFully, which loops, so an unknown number of these bytes are already gone.
+                    if (isSocket) reportTimeout("body", msgSize, recvHeader.enc_len, 10000) // CarLink
                     AppLog.e(
-                        "AapRead: body read returned $msgSize of ${recvHeader.enc_len} expected - an unknown " +
-                            "number of bytes were consumed, so the stream can no longer be framed. Disconnecting to resync."
+                        "AapRead: body read returned $msgSize of ${recvHeader.enc_len} expected. " + // CarLink
+                            "The reader cannot resume this incomplete frame. Disconnecting to resync."
                     )
                     return -1
                 }
@@ -134,7 +153,9 @@ internal class AapReadSingleMessage(
             // Step 3: Decrypt the message. Unconditionally, including a message about to be dropped:
             // the SSL engine's record sequence advances per record and the phone's does too, so a
             // record we never unwrap desynchronises the session for good.
+            val decryptStarted = SystemClock.elapsedRealtime() // CarLink
             val msg = AapMessageIncoming.decrypt(recvHeader, 0, msgBuffer, ssl)
+            logSlowProcessing("decrypt", decryptStarted) // CarLink
 
             if (msg == null) {
                 // If decryption failed because of a Magic Garbage signal, return -2 to signal clean quit
@@ -151,7 +172,12 @@ internal class AapReadSingleMessage(
             if (injectedDrop) return 0
 
             // Step 4: Handle the decrypted message
-            handler.handle(msg)
+            val handlingStarted = SystemClock.elapsedRealtime() // CarLink
+            try {
+                handler.handle(msg)
+            } finally {
+                logSlowProcessing("message-handler", handlingStarted) // CarLink
+            }
             return 0
         } catch (e: Exception) {
             // Stays at 0 on purpose, unlike the read sites above. recvBlocking catches its own

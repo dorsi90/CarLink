@@ -16,6 +16,17 @@ class P2pOperatingChannelPolicyTest {
     private val api29 = 29
     private val api34 = 34
 
+    // CarLink: a manual channel must not affect modern devices or request DFS/invalid channels.
+    @Test fun explicitLegacyChannelHasPriorityButIsValidated() {
+        for (channel in listOf(1, 6, 11, 36, 40, 44, 48)) {
+            assertEquals(channel, P2pOperatingChannelPolicy.operatingChannel(27, true, true, channel))
+            assertEquals(0, P2pOperatingChannelPolicy.operatingChannel(29, true, true, channel))
+        }
+        for (channel in listOf(-1, 14, 52, 100, 165, 999)) {
+            assertEquals(0, P2pOperatingChannelPolicy.operatingChannel(27, false, false, channel))
+        }
+    }
+
     @Test
     fun `channel 36 is 5180 MHz, which is what makes this worth doing`() {
         assertEquals(5180, P2pOperatingChannelPolicy.frequencyMhzFor(36))

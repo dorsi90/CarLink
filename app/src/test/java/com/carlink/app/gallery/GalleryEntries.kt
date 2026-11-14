@@ -271,6 +271,11 @@ private fun aboutEntries(): List<GalleryEntry> = listOf(
 )
 
 private fun settingsEntries(): List<GalleryEntry> = listOf(
+    GalleryEntry("settings", "sheet-aa-channel", opensWindow = true, configs = setOf("headunit-it", "phone-it")) {
+        SettingsContent(settingsPreviewUi(), SettingsPreviewActions, onBack = {},
+            startCategory = SettingsCategory.CONNECTION,
+            initialSheet = SheetKey.of(AdvancedSettings.all.first { it.id == "aa_p2p_channel" }))
+    },
     // Root: the rail with Connection on wide screens, the category grid on narrow ones.
     GalleryEntry("settings", "root") {
         SettingsContent(settingsPreviewUi(), SettingsPreviewActions, onBack = {})

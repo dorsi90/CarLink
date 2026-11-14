@@ -449,6 +449,10 @@ class Settings(private val context: Context) {
         get() = prefs.getBoolean("p2p-legacy-5ghz", false)
         set(value) { prefs.edit().putBoolean("p2p-legacy-5ghz", value).apply() }
 
+    // CarLink: edited through the host's settings bridge, only used below Android 10.
+    val carlinkP2pChannel: Int
+        get() = prefs.getInt("carlink-p2p-channel", 0)
+
     /**
      * Asks for UNII-3 (channel 149) instead of UNII-1 (channel 36) when [p2pLegacyFiveGhz] is on.
      *

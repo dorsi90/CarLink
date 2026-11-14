@@ -67,6 +67,13 @@ private val lowEndEntries = setOf("home/ready-no-phone", "home/failed-same-wifi-
     "settings/sheet-wheel-keys", "settings/sheet-wheel-keys-learning")
 
 val galleryConfigs = listOf(
+    // Italian translations on an older head unit and a phone. Render only the named samples.
+    GalleryConfig("headunit-it", UiProfile.CAR, "it-rIT-w1024dp-h600dp-land-mdpi", lite = true,
+        entries = setOf("home/ready-no-phone", "home/connecting-notice-wifi", "settings/general-lab",
+            "settings/connection-external-module", "settings/sheet-aa-channel", "setup/permissions", "update/available", "about/updates-up-to-date")),
+    GalleryConfig("phone-it", UiProfile.HANDHELD, "it-rIT-w400dp-h860dp-port-xxhdpi",
+        entries = setOf("home/ready-no-phone", "home/connecting-notice-wifi", "settings/general-lab",
+            "settings/connection-external-module", "settings/sheet-aa-channel", "setup/permissions", "update/available", "about/updates-up-to-date")),
     // The user's Redmi Pad Pro: 2560×1600px at 281dpi, about 1460×914dp in landscape (HANDHELD).
     GalleryConfig("tablet", UiProfile.HANDHELD, "w1463dp-h914dp-land-280dpi",
         themes = listOf(ThemeMode.DARK, ThemeMode.LIGHT)),

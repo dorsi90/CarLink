@@ -277,6 +277,12 @@ object AdvancedSettings {
         AdvancedSetting("aa_p2p_24", Engine.ANDROID_AUTO, SettingsCategory.CONNECTION, Tier.LAB,
             "Force Wi-Fi Direct onto 2.4 GHz", "For head units whose 5 GHz Wi-Fi Direct is unreliable.",
             Applies.NEXT_CONNECTION, aaToggle("debug-force-p2p-band-24", false)),
+        AdvancedSetting("aa_p2p_channel", Engine.ANDROID_AUTO, SettingsCategory.CONNECTION, Tier.ADVANCED,
+            "Wi-Fi Direct channel (Android 7–9)",
+            "Try another channel if wireless drops in the same places. Applies on the next connection. Unsupported channels fall back to automatic. Android 10 and newer choose the band themselves.",
+            Applies.NEXT_CONNECTION, aaIntChoice("carlink-p2p-channel", 0, options(
+                0 to "Automatic", 1 to "1 · 2.4 GHz", 6 to "6 · 2.4 GHz", 11 to "11 · 2.4 GHz",
+                36 to "36 · 5 GHz", 40 to "40 · 5 GHz", 44 to "44 · 5 GHz", 48 to "48 · 5 GHz"))),
         AdvancedSetting("aa_quick_reconnect", Engine.ANDROID_AUTO, SettingsCategory.CONNECTION, Tier.LAB,
             "Quick wireless reconnect", "After a Wi-Fi drop, offer the network again over the phone's open Bluetooth link.",
             Applies.NEXT_CONNECTION, aaToggle(QuickReconnectPolicy.HOST_KEY, false)),

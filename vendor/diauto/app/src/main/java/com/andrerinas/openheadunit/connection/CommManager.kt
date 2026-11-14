@@ -939,10 +939,9 @@ class CommManager(
                 com.andrerinas.openheadunit.HostIntegration.EngineEvent.STARVATION_ADVICE, "sessions=$starvedSessionStreak")
             AppLog.w(
                 "CommManager: $starvedSessionStreak sessions in a row ended without a single video " +
-                    "frame arriving. The phone is connecting and then giving up on the video stream, " +
-                    "which is what a WiFi link too slow to carry it looks like. Measured on a 2.4 GHz " +
-                    "access point at 1080p/60, where the same link held 800x480/30 indefinitely: move " +
-                    "the access point to 5 GHz, or lower the resolution and frame rate in Video settings."
+                    // CarLink: rendered frames do not measure Wi-Fi reception or incoming video.
+                    "frame rendered. This does not identify a radio failure: inspect stream, decrypt " +
+                    "and decoder logs. A lighter picture preset can reduce traffic and decoder load."
             )
         }
     }

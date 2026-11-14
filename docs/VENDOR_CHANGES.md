@@ -251,3 +251,19 @@ gets them; the app manifest adds only `HomeActivity` and CarLink's UI entries.
 - DiAuto's `CarKeyReceiver`, `RemoteControlReceiver` and `MediaButtonReceiver` ship disabled.
   `connection/DeviceEnvironment` enables them only while Android Auto is engaged: `CarKeyReceiver` aborts
   every ordered key broadcast and would otherwise take the steering-wheel keys from CarPlay.
+
+## dorsi90 1.0.19 wireless channel selection
+
+| DiAuto file | Fork change |
+|---|---|
+| `aap/P2pOperatingChannelPolicy.kt` | Optional, validated legacy channel 1/6/11/36/40/44/48. API 29+ remains on its supported band API. |
+| `utils/Settings.kt` | Read the host-owned `carlink-p2p-channel` preference through the existing settings provider. |
+| `connection/WifiDirectManager.kt` | Apply the chosen channel before creating a legacy P2P group, retain automatic-channel fallback. Log unsupported or busy channels without asserting a hardware cause. |
+| `src/test/.../aap/P2pOperatingChannelPolicyTest.kt` | Verify explicit channel precedence, invalid/DFS rejection and API 29+ isolation. |
+
+Real-device channel acceptance and reconnect timing remain unverified on the FYT API 27 unit.
+
+| DiAuto file | Fork 1.0.19 application-level diagnostics |
+|---|---|
+| `aap/AapReadSingleMessage.kt` | Report stream timeout stage and byte counts, without asserting Wi-Fi loss. Rate-limit local decrypt/handler stalls of 500 ms or more to one line per five seconds. Read timeout values and framing recovery are unchanged. |
+| `connection/CommManager.kt` (`noteSessionEnded`) | No rendered video does not establish missing incoming video or a radio fault; log the uncertainty and point to stream/decoder evidence. |

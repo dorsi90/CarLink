@@ -1,0 +1,24 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="carlink_switcher_bubble">Selettore CarLink</string>
+    <string name="carlink_switcher_bubble_action">Apri il selettore del telefono</string>
+    <string name="carlink_switcher_connected_for">Connesso · %1$s</string>
+    <string name="carlink_switcher_switch_title">Cambia telefono</string>
+    <string name="carlink_switcher_no_phones">Nessun altro telefono associato</string>
+    <string name="carlink_switcher_no_phones_hint">Associa un altro telefono nelle impostazioni Bluetooth per selezionarlo qui.</string>
+    <string name="carlink_switcher_switching">Cambio in corso…</string>
+    <string name="carlink_switcher_home">Home di CarLink</string>
+    <string name="carlink_switcher_size_reconnects">La modifica richiede una riconnessione di pochi secondi</string>
+    <string name="carlink_switcher_next_connection">La sessione attuale mantiene la connessione.</string>
+    <string name="carlink_switcher_close">Chiudi</string>
+    <string name="carlink_switcher_back">Indietro</string>
+    <string name="carlink_switcher_not_now">Non ora</string>
+    <string name="carlink_switcher_phone_fallback">il nuovo telefono</string>
+    <string name="carlink_switcher_night">Modalità notte</string>
+    <string name="carlink_switcher_dimmer">Oscuramento</string>
+    <string name="carlink_switcher_dimmer_off">Disattivo</string>
+    <string name="carlink_switcher_dimmer_level">Livello %1$d</string>
+    <string name="carlink_switcher_stereo_home">Autoradio</string>
+    <string name="carlink_switcher_stereo_home_value">Schermata iniziale</string>
+    <string name="carlink_switcher_night_next">La modalità notte si applica dalla prossima connessione, l’oscuramento subito.</string>
+</resources>

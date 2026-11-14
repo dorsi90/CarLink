@@ -1504,6 +1504,7 @@ class WifiDirectManager(private val context: Context) : WifiP2pManager.Connectio
             sdkInt = Build.VERSION.SDK_INT,
             requestFiveGhz = appSettings.p2pLegacyFiveGhz && !force24,
             useUpperBand = appSettings.p2pLegacyFiveGhzUpperBand,
+            preferredChannel = appSettings.carlinkP2pChannel, // CarLink: manual channel on legacy head units
         )
         if (operatingChannel == P2pOperatingChannelPolicy.CHANNEL_UNRESTRICTED) {
             AppLog.i("WifiDirectManager: 5GHz P2P group request requires Android 10+. Using standard createGroup.")
@@ -1616,9 +1617,9 @@ class WifiDirectManager(private val context: Context) : WifiP2pManager.Connectio
                     // than landing on 2.4 GHz. Give the list back and let it choose, once.
                     legacyChannelFallbackUsed = true
                     AppLog.w(
-                        "WifiDirectManager: no group formed while the 5 GHz operating channel was " +
+                        "WifiDirectManager: no group formed while the selected operating channel was " + // CarLink
                             "requested ($reasonStr). Clearing the restriction and letting this unit " +
-                            "pick its own channel - it cannot host a group owner on that band."
+                            "pick its own channel. The requested channel may be unsupported or busy." // CarLink
                     )
                     WifiP2pChannelCompat.clearOperatingChannel(mgr, ch) { _, detail ->
                         legacyChannelRestrictionApplied = false
