@@ -59,9 +59,9 @@ GRADLE_VERSION="$(sed -n 's/^[[:space:]]*versionName = "\([^"]*\)".*/\1/p' app/b
 [ "$GRADLE_VERSION" = "$VERSION" ] || die "app/build.gradle.kts has versionName \"$GRADLE_VERSION\", not \"$VERSION\""
 IFS=. read -r MAJOR MINOR PATCH <<<"$VERSION"
 VERSION_CODE=$((10#$MAJOR * 10000 + 10#$MINOR * 100 + 10#$PATCH))
-PIN="$(sed -n 's/.*const val CERT_SHA256 = "\([0-9A-Fa-f:]*\)".*/\1/p' app/src/main/java/com/carlink/app/update/UpdateVerifier.kt)"
-[ ${#PIN} -eq 95 ] || die "cannot read the pinned release certificate from update/UpdateVerifier.kt"
-PIN_NORM="$(echo "$PIN" | tr -d ':' | tr 'A-F' 'a-f')"
+PIN_NORM="$(sed -n 's/^val upstreamCertificate = "\([0-9a-f]*\)".*/\1/p' app/build.gradle.kts)"
+[ ${#PIN_NORM} -eq 64 ] || die "cannot read the upstream release certificate from app/build.gradle.kts"
+PIN="$(sed 's/../&:/g; s/:$//' <<<"$PIN_NORM" | tr 'a-f' 'A-F')"
 git check-ignore -q dist/ || die "dist/ must be in .gitignore"
 if [ "$PUBLISH" = 1 ]; then
   git rev-parse -q --verify "refs/tags/$TAG" >/dev/null && die "tag $TAG already exists locally"

@@ -17,6 +17,7 @@ class ReleaseParserTest {
 
     private fun fixture(name: String): String =
         checkNotNull(javaClass.classLoader!!.getResource("update/$name")) { "missing fixture $name" }.readText()
+            .replace("https://github.com/F-e-n-y-x/CarLink/releases/download/", ReleaseRepo.DOWNLOAD_PREFIX)
 
     private fun unusable(name: String): ParsedRelease.Reason? =
         (ReleaseParser.parse(fixture(name)) as? ParsedRelease.Unusable)?.reason
@@ -26,8 +27,8 @@ class ReleaseParserTest {
         assertEquals("v1.1.0", release.tag)
         assertEquals(AppVersion(1, 1, 0), release.version)
         assertEquals("CarLink 1.1.0", release.title)
-        assertEquals("https://github.com/F-e-n-y-x/CarLink/releases/download/v1.1.0/CarLink-1.1.0.apk", release.apkUrl)
-        assertEquals("https://github.com/F-e-n-y-x/CarLink/releases/download/v1.1.0/CarLink-1.1.0.apk.sha256", release.checksumUrl)
+        assertEquals("${ReleaseRepo.DOWNLOAD_PREFIX}v1.1.0/CarLink-1.1.0.apk", release.apkUrl)
+        assertEquals("${ReleaseRepo.DOWNLOAD_PREFIX}v1.1.0/CarLink-1.1.0.apk.sha256", release.checksumUrl)
         assertEquals(48_234_567L, release.apkSize)
         assertTrue(release.notes.contains("Faster"))
     }

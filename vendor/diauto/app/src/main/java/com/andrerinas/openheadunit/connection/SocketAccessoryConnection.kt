@@ -61,21 +61,23 @@ class SocketAccessoryConnection(private val ip: String, private val port: Int, p
 
     override fun recvBlocking(buf: ByteArray, length: Int, timeout: Int, readFully: Boolean): Int {
         val inp = input ?: return -1
+        var bytesRead = 0 // CarLink: preserve partial reads on timeout.
         return try {
             // Dynamically apply the caller's timeout so handshake (short timeouts)
             // and streaming (long timeouts) both work correctly on the same socket.
             try { transport.soTimeout = timeout } catch (_: Exception) {}
             if (readFully) {
-                inp.readFully(buf, 0, length)
-                length
+                while (bytesRead < length) {
+                    val count = inp.read(buf, bytesRead, length - bytesRead)
+                    if (count < 0) return -1
+                    bytesRead += count
+                }
+                bytesRead
             } else {
                 inp.read(buf, 0, length)
             }
         } catch (e: SocketTimeoutException) {
-            // With raw DataInputStream (no BufferedInputStream), timeout during
-            // small reads (4-byte header) virtually never causes partial consumption.
-            // Let the caller decide if this is fatal based on context.
-            0
+            bytesRead
         } catch (e: IOException) {
             -1
         }

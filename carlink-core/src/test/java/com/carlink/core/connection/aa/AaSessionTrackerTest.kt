@@ -125,14 +125,14 @@ class AaSessionTrackerTest {
         val timedOut = wireless()
         timedOut.state(P.CONNECTION_TRANSPORT_STARTED, firstFrame = true)
         timedOut.event(EngineEvent.LINK_READ_TIMEOUT, "millis=15000")
-        assertEquals(listOf(AdapterEvent.Retrying(1, FailureReason.LINK_TOO_WEAK)),
+        assertEquals(listOf(AdapterEvent.Retrying(1, FailureReason.LINK_TOO_WEAK, "the Android Auto stream timed out")),
             timedOut.event(EngineEvent.SESSION_ENDED, "userExit=false;clean=false"))
     }
 
     @Test fun aSessionWithoutVideoThatDropsIsAWeakLink() {
         val t = wireless()
         t.state(P.CONNECTION_HANDSHAKE_COMPLETE)
-        assertEquals(listOf(AdapterEvent.Retrying(1, FailureReason.LINK_TOO_WEAK)),
+        assertEquals(listOf(AdapterEvent.Retrying(1, FailureReason.LINK_TOO_WEAK, "Android Auto stopped before the first picture")),
             t.event(EngineEvent.SESSION_ENDED, "userExit=false;clean=false"))
     }
 
@@ -144,6 +144,18 @@ class AaSessionTrackerTest {
         }
         t.state(P.CONNECTION_TRANSPORT_STARTED, firstFrame = true)
         assertTrue(t.event(EngineEvent.SESSION_ENDED, "userExit=false;clean=false").single() is AdapterEvent.Failed)
+    }
+
+    @Test fun stableWirelessProjectionResetsTheLossStreak() {
+        val t = wireless()
+        repeat(2) {
+            t.state(P.CONNECTION_TRANSPORT_STARTED, firstFrame = true)
+            t.event(EngineEvent.SESSION_ENDED, "userExit=false;clean=false")
+        }
+        t.state(P.CONNECTION_TRANSPORT_STARTED, firstFrame = true)
+        t.after(limits.stableProjectionMillis)
+        assertEquals(listOf(AdapterEvent.Retrying(1, FailureReason.ENGINE)),
+            t.event(EngineEvent.SESSION_ENDED, "userExit=false;clean=false"))
     }
 
     @Test fun wifiOffAndLocationOffAreBlocked() {

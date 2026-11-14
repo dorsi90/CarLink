@@ -51,6 +51,25 @@ androidComponents {
     }
 }
 
+val upstreamReleaseRepo = "F-e-n-y-x/CarLink"
+val upstreamReleasePackage = "com.carlink.app"
+val upstreamCertificate = "037468ca5beb70ea5f68543329b03368247dfb393d3f626a6b472d10e5657d21"
+val releaseRepo = providers.gradleProperty("carlink.releaseRepo").getOrElse(upstreamReleaseRepo)
+val releasePackage = providers.gradleProperty("carlink.applicationId").get()
+val releaseCertificate = providers.gradleProperty("carlink.releaseCertSha256")
+    .map { it.replace(":", "").lowercase() }.getOrElse(upstreamCertificate)
+require(releaseRepo.matches(Regex("[A-Za-z0-9-]+/[A-Za-z0-9_.-]+"))) {
+    "carlink.releaseRepo must be a GitHub owner/repository"
+}
+require(releaseCertificate.matches(Regex("[0-9a-f]{64}"))) {
+    "carlink.releaseCertSha256 must be a SHA-256 certificate fingerprint"
+}
+if (!releaseRepo.equals(upstreamReleaseRepo, ignoreCase = true)) {
+    require(releasePackage != upstreamReleasePackage && releaseCertificate != upstreamCertificate) {
+        "A fork release requires a distinct carlink.applicationId and its own carlink.releaseCertSha256"
+    }
+}
+
 android {
     namespace = "com.carlink.app"
     compileSdk {
@@ -58,13 +77,16 @@ android {
     }
 
     defaultConfig {
-        applicationId = providers.gradleProperty("carlink.applicationId").get()
+        applicationId = releasePackage
+        buildConfigField("String", "RELEASE_PACKAGE", "\"$releasePackage\"")
+        buildConfigField("String", "RELEASE_REPO", "\"$releaseRepo\"")
+        buildConfigField("String", "RELEASE_CERT_SHA256", "\"$releaseCertificate\"")
         minSdk = 25
         targetSdk = 37
         // Releases: change versionName only. versionCode = major * 10000 + minor * 100 + patch
         // (1.0.0 → 10000, 1.2.3 → 10203), so minor and patch stay below 100. The in-app updater
         // (update/AppVersion.kt) and scripts/release.sh rely on it; docs/RELEASING.md.
-        versionName = "1.0.16"
+        versionName = "1.0.17"
         versionCode = carLinkVersionCode(versionName!!)
         buildConfigField("String", "DIPLAY_VERSION_NAME", "\"$diPlayVersionName\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

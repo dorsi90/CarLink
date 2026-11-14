@@ -19,9 +19,7 @@ internal class AapReadSingleMessage(
     override fun doRead(connection: AccessoryConnection): Int {
         try {
             // Step 1: Read the encrypted header.
-            // No timeout limit (0 = infinite) because this waits for the
-            // NEXT message — the phone can be idle for minutes and that's normal.
-            // TCP keepAlive will detect a truly dead connection.
+            // CarLink: a socket has a bounded idle wait. USB waits for the next header.
             val isSocket = connection is com.andrerinas.openheadunit.connection.SocketAccessoryConnection
             val timeout = if (isSocket) 15000 else 0
             val headerSize = connection.recvBlocking(recvHeader.buf, recvHeader.buf.size, timeout, true)
@@ -44,7 +42,7 @@ internal class AapReadSingleMessage(
                 AapReadRecoveryPolicy.Outcome.DISCONNECT_DESYNC -> {
                     AppLog.e(
                         "AapRead: partial header, $headerSize of ${AapMessageIncoming.EncryptedHeader.SIZE} bytes. " +
-                            "The rest of it is still on the socket and cannot be located again - disconnecting to resync."
+                            "The reader cannot resume the pending frame. Reconnecting to resync."
                     )
                     return -1
                 }

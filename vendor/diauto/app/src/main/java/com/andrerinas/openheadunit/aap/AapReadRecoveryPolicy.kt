@@ -20,13 +20,8 @@ package com.andrerinas.openheadunit.aap
  * desynchronize the stream."* The socket reader had no equivalent, and the socket path is the one
  * every wireless user is on.
  *
- * ### Why a short read means an *unknown* number of bytes were consumed
- *
- * `SocketAccessoryConnection.recvBlocking` calls `DataInputStream.readFully` and returns `0` from
- * its `SocketTimeoutException` catch. `readFully` loops internally until the buffer is full, so a
- * timeout partway through an 8 KB body has already taken an unknown number of bytes off the socket.
- * The `0` is the catch block's value, not a count. That is why [afterBodyRead] cannot subtract and
- * resume: there is no number to subtract.
+ * CarLink reports how many bytes arrived before a socket timeout. A short read still leaves
+ * the current frame unfinished, and the reader cannot resume it on its next call.
  */
 object AapReadRecoveryPolicy {
 
@@ -46,7 +41,7 @@ object AapReadRecoveryPolicy {
         DISCONNECT_IDLE,
 
         /**
-         * Bytes were consumed and we cannot say how many, so the next header cannot be located.
+         * The current frame is incomplete, so the next header cannot be located.
          * Only a fresh connection recovers from this.
          */
         DISCONNECT_DESYNC,
