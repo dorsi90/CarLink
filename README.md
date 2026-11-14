@@ -124,11 +124,11 @@ Details: [user guide › First-time setup](docs/USER_GUIDE.md#first-time-setup).
 
 ## Updates
 
-CarLink checks this repository's Releases at most **every 6 hours**, only while its own screen is
-open and **no phone is connecting or connected**, and asks before downloading. Before installing,
-it checks the download's SHA-256, package, version and signing key, and deletes it if any check
-fails. **Settings › About** has **Check for updates** and turns the automatic checks off. Only
-the official release updates itself; the only data sent is the request to GitHub's public API.
+In **Settings › About**, tap **Verifica aggiornamenti** to check GitHub Releases. A newer
+release opens a confirmation dialog. If there is no newer release, the dialog says
+**Nessun aggiornamento disponibile**. CarLink verifies the APK checksum, package,
+version and signing certificate before handing it to Android.
+
 Details: [user guide › Updates](docs/USER_GUIDE.md#updates).
 
 ## What works and what's tested

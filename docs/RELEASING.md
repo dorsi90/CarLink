@@ -102,7 +102,7 @@ Never commit any of these files. `.gitignore` blocks `*.jks`, `*.keystore`, `*.p
    `gh release create v1.0.0 dist/CarLink-1.0.0.apk dist/CarLink-1.0.0.apk.sha256 --title
    "CarLink 1.0.0" --notes-file … --latest` (a full release, not a pre-release, marked latest),
    with the notes followed by `<!-- more -->` and the footer (see "The release page").
-   Installed copies see it within six hours.
+   Installed copies find it when the driver checks for updates.
 
 ## Test versions (pre-releases)
 
@@ -142,13 +142,10 @@ The updater lives in `app/src/main/java/com/carlink/app/update/` (logic, no UI) 
 
 - Only the release package `com.carlink.app`, signed with the pinned key, checks for updates.
   Debug builds (`com.carlink.app.hudtest`) and builds signed with any other key never do.
-- `GET https://api.github.com/repos/F-e-n-y-x/CarLink/releases/latest` (with "Get test versions"
-  on, `releases?per_page=20`, pre-releases included; turning it on makes a check due), at most every 6 hours
-  (Home in front, setup finished, "Automatically check for updates" on, and no projection
-  session starting, running or asking to switch), or when the driver taps Check for updates.
-  GitHub's rate limits (403/429) are handled quietly.
-- A release is offered when its tag `vX.Y.Z` is newer than the installed version and the driver
-  has not chosen "Ignore this version" for that tag.
+- Checks start when the driver taps **Verifica aggiornamenti** in Settings › About.
+  The app uses the configured GitHub repository's latest release, or includes pre-releases
+  when **Get test versions** is selected. The dialog offers a newer release, reports that
+  there is no newer release, or shows a check error.
 - The APK is downloaded into the app's cache. Before installing, all three must pass, or the file
   is deleted and the popup says why: its SHA-256 equals the `.sha256` asset; PackageManager reads
   it as `com.carlink.app` with a higher versionCode; its only signer is the pinned certificate.

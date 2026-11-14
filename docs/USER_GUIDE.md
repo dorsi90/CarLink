@@ -80,24 +80,12 @@ over Bluetooth SDP first; nothing starts until CarLink is sure.
 
 ## Updates
 
-CarLink updates itself from this repository's Releases:
+Open **Settings › About › Verifica aggiornamenti** to look for a newer release. Choose
+**Aggiorna** to start the download or **Non ora** to close the offer. If the installed
+version is current, tap **OK** to close **Nessun aggiornamento disponibile**.
 
-- It checks GitHub at most **every 6 hours**, only while CarLink's own screen is open and **no
-  phone is connecting or connected**. It never interrupts CarPlay or Android Auto.
-- When a newer version exists, a popup shows **Update available — CarLink X.Y.Z** with the release
-  notes and three choices: **Ignore this version** (no more popups for it; a later version is
-  offered again), **Later** (asks again at the next check) and **Download & install**.
-- The download goes to CarLink's private storage with a progress bar and **Cancel**. Before
-  anything is installed, CarLink checks that the file matches the release's `.sha256` file, that
-  it is CarLink (`com.carlink.app`) with a higher version, and that it is signed with CarLink's
-  release key. If any check fails, it says why and deletes the file.
-- Android asks once to let CarLink install apps, then shows its own install confirmation.
-- **Settings › About › Check for updates** checks now ("You're up to date" or the popup);
-  **Automatically check for updates** in the same place turns the automatic checks off.
-
-Only the official release updates itself. Debug builds (`com.carlink.app.hudtest`) and builds you
-sign yourself never check or install updates. The only data sent is the request to GitHub's
-public API (with CarLink's version in the user agent).
+CarLink checks the APK's checksum, package, version and signing certificate before
+installing. Android can ask for permission to install apps from CarLink.
 
 ## What the app has
 

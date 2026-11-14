@@ -53,16 +53,6 @@ class UiPreferences(context: Context) : UpdatePrefs {
         get() = enumOr(prefs.getString(KEY_RENDERING, null), RenderingMode.AUTO)
         set(value) = prefs.edit().putString(KEY_RENDERING, value.name).apply()
 
-    /** Settings › About › "Automatically check for updates" (release builds only; update/Updates.kt). */
-    override var autoCheckUpdates: Boolean
-        get() = prefs.getBoolean(KEY_AUTO_UPDATES, true)
-        set(value) = prefs.edit().putBoolean(KEY_AUTO_UPDATES, value).apply()
-
-    /** The release tag the driver chose "Ignore this version" for. */
-    override var ignoredUpdateTag: String?
-        get() = prefs.getString(KEY_IGNORED_UPDATE, null)
-        set(value) = prefs.edit().putString(KEY_IGNORED_UPDATE, value).apply()
-
     override var lastUpdateCheckMillis: Long
         get() = prefs.getLong(KEY_LAST_UPDATE_CHECK, 0L)
         set(value) = prefs.edit().putLong(KEY_LAST_UPDATE_CHECK, value).apply()
@@ -84,8 +74,6 @@ class UiPreferences(context: Context) : UpdatePrefs {
         private const val KEY_RENDERING = "rendering_mode"
         private const val KEY_FLOATING_SWITCHER = "floating_switcher"
         private const val KEY_SETUP_DONE = "setup_done"
-        private const val KEY_AUTO_UPDATES = "update_auto_check"
-        private const val KEY_IGNORED_UPDATE = "update_ignored_tag"
         private const val KEY_LAST_UPDATE_CHECK = "update_last_check"
         private const val KEY_TEST_VERSIONS = "update_test_versions"
     }

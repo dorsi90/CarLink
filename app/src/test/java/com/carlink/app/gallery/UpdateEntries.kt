@@ -1,5 +1,6 @@
 package com.carlink.app.gallery
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import com.carlink.app.ui.about.AboutContent
 import com.carlink.app.ui.about.previewFacts
@@ -47,8 +48,11 @@ internal fun updateEntries(): List<GalleryEntry> = with(HomeFakes) {
         entry("permission", UpdateState.NeedsPermission(galleryRelease)),
         // About › Updates after "Check for updates" found nothing newer.
         GalleryEntry("about", "updates-up-to-date", configs = updateConfigs) {
-            AboutContent(previewFacts, onBack = {}, updates = previewUpdates.copy(state = UpdateState.UpToDate,
-                lastCheck = previewUpdates.now - 20_000L))
+            Box {
+                AboutContent(previewFacts, onBack = {}, updates = previewUpdates.copy(state = UpdateState.UpToDate,
+                    lastCheck = previewUpdates.now - 20_000L))
+                UpdateDialog(UpdateState.UpToDate, previewFacts.versionName, GalleryUpdateActions)
+            }
         },
     )
 }

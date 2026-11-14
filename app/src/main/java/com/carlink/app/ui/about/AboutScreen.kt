@@ -59,7 +59,6 @@ import com.carlink.app.ui.theme.UiProfile
 import com.carlink.app.ui.settings.SwitchRow
 import com.carlink.app.update.UpdateState
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.runtime.DisposableEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -72,7 +71,6 @@ internal data class AboutUpdatesUi(
     /** The signed release build; other builds never check (update/Updates.kt). */
     val supported: Boolean,
     val state: UpdateState,
-    val autoCheck: Boolean,
     /** Wall-clock time of the last check, 0 for never. */
     val lastCheck: Long,
     /** "Now" for the "last checked" text; fixed in the gallery. */
@@ -83,7 +81,6 @@ internal data class AboutUpdatesUi(
 
 internal interface AboutUpdateActions {
     fun checkNow() {}
-    fun setAutoCheck(enabled: Boolean) {}
     fun setTestVersions(enabled: Boolean) {}
 }
 
@@ -124,22 +121,16 @@ fun AboutScreen(onBack: () -> Unit) {
     }
     val updater = remember { com.carlink.app.update.Updates.get(context) }
     val state by updater.state.collectAsStateWithLifecycle()
-    val autoCheck by updater.autoCheck.collectAsStateWithLifecycle()
     val lastCheck by updater.lastCheck.collectAsStateWithLifecycle()
     val testVersions by updater.testVersions.collectAsStateWithLifecycle()
     val actions = remember(updater) {
         object : AboutUpdateActions {
             override fun checkNow() = updater.checkNow()
-            override fun setAutoCheck(enabled: Boolean) = updater.setAutoCheck(enabled)
             override fun setTestVersions(enabled: Boolean) = updater.setTestVersions(enabled)
         }
     }
-    // Leaving About clears its "You're up to date" / "Couldn't reach GitHub" answer.
-    DisposableEffect(updater) {
-        onDispose { if (updater.state.value is UpdateState.UpToDate || updater.state.value is UpdateState.CheckFailed) updater.dismiss() }
-    }
     AboutContent(facts, onBack,
-        updates = AboutUpdatesUi(updater.supported, state, autoCheck, lastCheck, System.currentTimeMillis(), testVersions),
+        updates = AboutUpdatesUi(updater.supported, state, lastCheck, System.currentTimeMillis(), testVersions),
         updateActions = actions)
 }
 
@@ -286,10 +277,9 @@ private fun SourceCard() {
 
 // ---- Updates ------------------------------------------------------------------------------
 
-/** "Check for updates" with the answer under it, and the automatic-check switch. */
+/** The manual check button and the optional pre-release channel. */
 @Composable
 private fun UpdatesCard(facts: AboutFacts, updates: AboutUpdatesUi, actions: AboutUpdateActions) {
-    val colors = CarLinkTokens.colors
     val scheme = MaterialTheme.colorScheme
     val state = updates.state
     val version = ltr(facts.versionName)
@@ -323,9 +313,6 @@ private fun UpdatesCard(facts: AboutFacts, updates: AboutUpdatesUi, actions: Abo
             role = androidx.compose.ui.semantics.Role.Button,
             tags = when {
                 !updates.supported -> null
-                state is UpdateState.UpToDate -> {
-                    { Tag(stringResource(R.string.carlink_about_updates_up_to_date), colors.success, R.drawable.carlink_ic_check_circle) }
-                }
                 available != null -> {
                     { Tag(stringResource(R.string.carlink_about_updates_available, ltr(available.version.toString())), scheme.primary,
                         R.drawable.carlink_ic_download) }
@@ -336,10 +323,6 @@ private fun UpdatesCard(facts: AboutFacts, updates: AboutUpdatesUi, actions: Abo
                 { CircularProgressIndicator(Modifier.size(CarLinkTokens.dimens.iconTertiary + 4.dp), color = scheme.primary, strokeWidth = 3.dp) }
             } else null,
         )
-        GroupDivider()
-        SwitchRow(stringResource(R.string.carlink_about_auto_updates), updates.autoCheck && updates.supported, actions::setAutoCheck,
-            description = stringResource(R.string.carlink_about_auto_updates_body), icon = R.drawable.carlink_ic_schedule,
-            enabled = updates.supported)
         GroupDivider()
         SwitchRow(stringResource(R.string.carlink_about_test_versions), updates.testVersions && updates.supported, actions::setTestVersions,
             description = stringResource(R.string.carlink_about_test_versions_body), icon = R.drawable.carlink_ic_bug_report,
@@ -472,7 +455,7 @@ private fun ColumnScope.LicenseText(path: String) {
 internal val previewFacts = AboutFacts("1.0.0", 10000, "0.2.15", "0.3.11", "BYD", "DiLink5", "10", "1920×1080")
 
 /** A release build that checked two hours ago. */
-internal val previewUpdates = AboutUpdatesUi(supported = true, state = UpdateState.Idle, autoCheck = true,
+internal val previewUpdates = AboutUpdatesUi(supported = true, state = UpdateState.Idle,
     lastCheck = 1_760_000_000_000L - 2 * 60 * 60 * 1000L, now = 1_760_000_000_000L)
 
 @Preview(name = "Car landscape", widthDp = 1440, heightDp = 810)

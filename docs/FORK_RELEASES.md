@@ -88,6 +88,6 @@ is for the upstream release key and CarPlay-enabled build.
 Install the first signed fork APK manually. The distinct ID gives it its own
 settings. Run only one projection receiver at a time during testing. For the
 first update test, publish a higher version with the same signing key and
-check Settings > About > Check for updates with the projection idle. Automatic
-checks use the same feed. CarLink verifies the hash, package, version and
+tap Settings > About > Verifica aggiornamenti with the projection idle.
+The app contacts GitHub only when the driver presses that button. CarLink verifies the hash, package, version and
 signer before installing, and Android can ask the user to confirm.

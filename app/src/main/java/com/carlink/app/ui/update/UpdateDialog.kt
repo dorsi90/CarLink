@@ -57,7 +57,6 @@ import com.carlink.app.update.UpdateState
 
 /** What the update dialog's buttons do (UpdateController in the app, no-ops in the gallery). */
 interface UpdateDialogActions {
-    fun ignore() {}
     fun later() {}
     fun download() {}
     fun cancel() {}
@@ -67,8 +66,7 @@ interface UpdateDialogActions {
 
 /**
  * "Update available — CarLink X.Y.Z", then the download, the check and the install, in one
- * card over a dim scrim (like the switch prompt). It never opens during a projection session
- * (the caller gates it). Tapping the scrim does nothing; Back means "Later" or "Close".
+ * card over a dim scrim (like the switch prompt). Update offers wait until the projection is idle.
  */
 @Composable
 fun UpdateDialog(state: UpdateState, installedVersion: String, actions: UpdateDialogActions, modifier: Modifier = Modifier) {
@@ -79,6 +77,7 @@ fun UpdateDialog(state: UpdateState, installedVersion: String, actions: UpdateDi
     BackHandler {
         when (state) {
             is UpdateState.Available -> actions.later()
+            UpdateState.UpToDate, is UpdateState.CheckFailed,
             is UpdateState.Failed, is UpdateState.Installing -> actions.dismiss()
             is UpdateState.NeedsPermission -> actions.cancel()
             else -> Unit // Downloading/Verifying: Cancel is a button, not a stray Back.
@@ -106,6 +105,19 @@ fun UpdateDialog(state: UpdateState, installedVersion: String, actions: UpdateDi
         ) {
             val inner = cardWidth - dimens.cardPadding * 2
             when (state) {
+                UpdateState.UpToDate -> {
+                    Header(R.drawable.carlink_ic_check_circle, CarLinkTokens.colors.success,
+                        stringResource(R.string.carlink_about_updates_up_to_date), null, null)
+                    Buttons(inner, primary = stringResource(R.string.carlink_update_ok) to actions::dismiss, secondary = emptyList())
+                }
+                is UpdateState.CheckFailed -> {
+                    Header(R.drawable.carlink_ic_error, scheme.error,
+                        stringResource(R.string.carlink_update_check_failed_title), null, null)
+                    Spacer(Modifier.height(dimens.gutter))
+                    Body(stringResource(if (state.rateLimited) R.string.carlink_about_updates_rate_limited
+                        else R.string.carlink_about_updates_failed))
+                    Buttons(inner, primary = stringResource(R.string.carlink_update_ok) to actions::dismiss, secondary = emptyList())
+                }
                 is UpdateState.Available -> Available(state, installedVersion, inner, windowHeight, actions)
                 is UpdateState.Downloading -> Progress(
                     stringResource(R.string.carlink_update_downloading_title, state.release.version.toString()),
@@ -167,7 +179,7 @@ private fun Available(state: UpdateState.Available, installedVersion: String, in
     val notesShape = RoundedCornerShape(if (car) 24.dp else 16.dp)
     Box(
         Modifier.fillMaxWidth()
-            // Short windows (a ⅓ split, a 600 px head unit) keep room for all three buttons.
+            // Short windows (a ⅓ split, a 600 px head unit) keep room for the buttons.
             .heightIn(max = (if (car) 260.dp else 200.dp).coerceAtMost(windowHeight * 0.22f).coerceAtLeast(96.dp))
             .clip(notesShape)
             .background(CarLinkTokens.colors.glassFill)
@@ -178,15 +190,16 @@ private fun Available(state: UpdateState.Available, installedVersion: String, in
         Text(notes.ifBlank { stringResource(R.string.carlink_update_no_notes) },
             style = MaterialTheme.typography.bodyMedium, color = scheme.onSurface)
     }
+    Spacer(Modifier.height(dimens.gutter))
+    Body(stringResource(R.string.carlink_update_confirm))
     Buttons(inner,
         primary = stringResource(R.string.carlink_update_download) to actions::download,
-        secondary = listOf(stringResource(R.string.carlink_update_later) to actions::later,
-            stringResource(R.string.carlink_update_ignore) to actions::ignore))
+        secondary = listOf(stringResource(R.string.carlink_update_later) to actions::later))
 }
 
 /** Glyph, title, the version in Ion and an optional third line. */
 @Composable
-private fun Header(@DrawableRes icon: Int, tint: Color, title: String, version: String, detail: String?) {
+private fun Header(@DrawableRes icon: Int, tint: Color, title: String, version: String?, detail: String?) {
     val scheme = MaterialTheme.colorScheme
     val car = CarLinkTokens.profile == UiProfile.CAR
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -195,8 +208,10 @@ private fun Header(@DrawableRes icon: Int, tint: Color, title: String, version: 
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.headlineSmall, color = scheme.onSurface,
                 modifier = Modifier.semantics { heading(); liveRegion = LiveRegionMode.Polite })
-            Spacer(Modifier.height(2.dp))
-            Text(version, style = MaterialTheme.typography.titleMedium, color = scheme.primary)
+            if (version != null) {
+                Spacer(Modifier.height(2.dp))
+                Text(version, style = MaterialTheme.typography.titleMedium, color = scheme.primary)
+            }
             if (detail != null) {
                 Text(detail, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
             }

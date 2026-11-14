@@ -17,7 +17,7 @@ import kotlin.coroutines.CoroutineContext
 /** Where the updater is; the update dialog and About's update row are drawn from it. */
 sealed interface UpdateState {
     data object Idle : UpdateState
-    /** A check the driver asked for (automatic checks run silently). */
+    /** A check requested from Settings. */
     data object Checking : UpdateState
     /** The answer to a check the driver asked for. */
     data object UpToDate : UpdateState
@@ -35,7 +35,8 @@ sealed interface UpdateState {
 /** The update dialog is open in these states. */
 val UpdateState.showsDialog: Boolean
     get() = this is UpdateState.Available || this is UpdateState.Downloading || this is UpdateState.Verifying ||
-        this is UpdateState.NeedsPermission || this is UpdateState.Installing || this is UpdateState.Failed
+        this is UpdateState.NeedsPermission || this is UpdateState.Installing || this is UpdateState.Failed ||
+        this is UpdateState.UpToDate || this is UpdateState.CheckFailed
 
 /** Why an update did not install. The downloaded file is deleted in every case. */
 enum class UpdateError(val canRetry: Boolean) {
@@ -63,10 +64,6 @@ private fun VerifyFailure.toError(): UpdateError = when (this) {
  * ([UpdateVerifier]) and hand it to [installer]. UI-free; call it on the main thread. Every
  * dependency is an interface, so a launcher can reuse it and tests can drive it.
  *
- * Automatic checks ([maybeAutoCheck]) run at most every 6 hours, only when [supported] (the
- * official release build), only with "Automatically check for updates" on, and only while no
- * projection session runs (the caller passes [UpdatePolicy.sessionQuiet]). "Ignore this
- * version" silences that tag for good; "Later" closes the dialog until the next check.
  */
 class UpdateController(
     private val scope: CoroutineScope,
@@ -91,10 +88,6 @@ class UpdateController(
     private val _state = MutableStateFlow<UpdateState>(UpdateState.Idle)
     val state: StateFlow<UpdateState> = _state.asStateFlow()
 
-    private val _autoCheck = MutableStateFlow(prefs.autoCheckUpdates)
-    /** "Automatically check for updates". */
-    val autoCheck: StateFlow<Boolean> = _autoCheck.asStateFlow()
-
     private val _lastCheck = MutableStateFlow(prefs.lastUpdateCheckMillis)
     /** Wall-clock time of the last check, 0 for never. */
     val lastCheck: StateFlow<Long> = _lastCheck.asStateFlow()
@@ -107,70 +100,39 @@ class UpdateController(
         downloadDir.listFiles()?.forEach { it.delete() }
     }
 
-    fun setAutoCheck(enabled: Boolean) {
-        prefs.autoCheckUpdates = enabled
-        _autoCheck.value = enabled
-    }
-
     private val _testVersions = MutableStateFlow(prefs.testVersions)
     /** "Get test versions" (GitHub pre-releases). */
     val testVersions: StateFlow<Boolean> = _testVersions.asStateFlow()
 
-    /** Turning it on makes the next automatic check due at once, so the driver sees a test version soon. */
     fun setTestVersions(enabled: Boolean) {
         prefs.testVersions = enabled
         _testVersions.value = enabled
-        if (enabled) prefs.lastUpdateCheckMillis = 0L
     }
 
-    /**
-     * Home is in front: check if one is due and [sessionQuiet]. Also continues an install that
-     * waited for "Install unknown apps". Returns true when a check started.
-     */
-    fun maybeAutoCheck(sessionQuiet: Boolean): Boolean {
-        resumeAfterPermission()
-        if (!sessionQuiet || job?.isActive == true || _state.value != UpdateState.Idle) return false
-        if (!UpdatePolicy.autoCheckDue(clock(), prefs.lastUpdateCheckMillis, prefs.autoCheckUpdates, supported)) return false
-        check(manual = false)
-        return true
-    }
-
-    /** About › Check for updates. Answers with [UpdateState.UpToDate], [UpdateState.CheckFailed] or the dialog. */
+    /** Check only when requested from Settings › About. */
     fun checkNow() {
-        if (!supported || job?.isActive == true) return
-        if (_state.value.showsDialog) return
-        check(manual = true)
-    }
-
-    private fun check(manual: Boolean) {
+        if (!supported || job?.isActive == true || _state.value.showsDialog) return
         val now = clock()
         prefs.lastUpdateCheckMillis = now
         _lastCheck.value = now
-        if (manual) _state.value = UpdateState.Checking
+        _state.value = UpdateState.Checking
         job = scope.launch {
             val outcome = withContext(io) { source.latest() }
-            log("check (${if (manual) "manual" else "automatic"}): $outcome")
+            log("manual check: $outcome")
             _state.value = when (outcome) {
                 is CheckOutcome.Newer ->
-                    if (UpdatePolicy.shouldOffer(outcome.release, current, prefs.ignoredUpdateTag, manual)) UpdateState.Available(outcome.release)
-                    else UpdateState.Idle
-                CheckOutcome.UpToDate -> if (manual) UpdateState.UpToDate else UpdateState.Idle
-                CheckOutcome.RateLimited -> if (manual) UpdateState.CheckFailed(rateLimited = true) else UpdateState.Idle
-                is CheckOutcome.Failed -> if (manual) UpdateState.CheckFailed(rateLimited = false) else UpdateState.Idle
+                    if (outcome.release.version > current) UpdateState.Available(outcome.release)
+                    else UpdateState.UpToDate
+                CheckOutcome.UpToDate -> UpdateState.UpToDate
+                CheckOutcome.RateLimited -> UpdateState.CheckFailed(rateLimited = true)
+                is CheckOutcome.Failed -> UpdateState.CheckFailed(rateLimited = false)
             }
         }
     }
 
-    /** "Later": close until the next check window. */
+    /** Decline the offer until the next manual check. */
     fun later() {
         if (_state.value is UpdateState.Available) _state.value = UpdateState.Idle
-    }
-
-    /** "Ignore this version": never offer this tag again automatically; a newer tag is offered. */
-    fun ignore() {
-        val available = _state.value as? UpdateState.Available ?: return
-        prefs.ignoredUpdateTag = available.release.tag
-        _state.value = UpdateState.Idle
     }
 
     /** Close an answer or a failure. */
@@ -253,7 +215,7 @@ class UpdateController(
     /** Opens Android's "Install unknown apps" page; the install continues when Home resumes. */
     fun openInstallPermission() = installer.openInstallPermissionSettings()
 
-    private fun resumeAfterPermission() {
+    fun resumeAfterPermission() {
         val waiting = _state.value as? UpdateState.NeedsPermission ?: return
         val file = verifiedFile ?: return
         if (!installer.canInstall()) return

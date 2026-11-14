@@ -26,10 +26,9 @@ import java.io.IOException
 class UpdateControllerTest {
     @get:Rule val temp = TemporaryFolder()
 
-    private val hour = 60 * 60 * 1000L
-    private var now = 1_760_000_000_000L
+    private val now = 1_760_000_000_000L
     private val apkBytes = "the new CarLink"
-    private var release = UpdatePolicyTest.release("v1.1.0")
+    private val release = UpdatePolicyTest.release("v1.1.0")
     private var outcome: CheckOutcome = CheckOutcome.Newer(release)
     private var checks = 0
     private var facts: ApkFacts? = ApkFacts(Updates.RELEASE_PACKAGE, 10100L, setOf(ReleaseKey.normalized))
@@ -75,66 +74,33 @@ class UpdateControllerTest {
         assertEquals(apkBytes, installer.installed.single())
     }
 
-    @Test fun noAutomaticCheckDuringASession() {
+    @Test fun resumingAndChangingReleaseChannelsDoNotCheck() {
         val c = controller()
-        assertFalse(c.maybeAutoCheck(sessionQuiet = false))
+        c.resumeAfterPermission()
+        c.setTestVersions(true)
         assertEquals(0, checks)
         assertEquals(UpdateState.Idle, c.state.value)
-        assertTrue(c.maybeAutoCheck(sessionQuiet = true))
-        assertEquals(UpdateState.Available(release), c.state.value)
+        controller(supported = false).checkNow()
+        assertEquals(0, checks)
     }
 
-    @Test fun automaticCheckWaitsSixHoursAfterLater() {
+    @Test fun decliningDoesNotDownloadAndAllowsAnotherManualCheck() {
         val c = controller()
-        c.maybeAutoCheck(true)
+        c.checkNow()
+        assertEquals(UpdateState.Available(release), c.state.value)
         c.later()
         assertEquals(UpdateState.Idle, c.state.value)
-        now += 5 * hour
-        assertFalse(c.maybeAutoCheck(true))
-        now += 1 * hour
-        assertTrue(c.maybeAutoCheck(true))
+        assertTrue(installer.installed.isEmpty())
+        assertTrue(downloadDir.listFiles().isNullOrEmpty())
+        c.checkNow()
         assertEquals(2, checks)
         assertEquals(UpdateState.Available(release), c.state.value)
     }
 
-    @Test fun debugBuildsAndTheSwitchStopChecks() {
-        assertFalse(controller(supported = false).maybeAutoCheck(true))
-        controller(supported = false).checkNow()
-        prefs.autoCheckUpdates = false
-        assertFalse(controller().maybeAutoCheck(true))
-        assertEquals(0, checks)
-    }
-
-    @Test fun ignoredVersionIsNotOfferedAgainButANewerOneIs() {
-        val c = controller()
-        c.maybeAutoCheck(true)
-        c.ignore()
-        assertEquals("v1.1.0", prefs.ignoredUpdateTag)
-        now += 7 * hour
-        c.maybeAutoCheck(true)
-        assertEquals(UpdateState.Idle, c.state.value)
-        release = UpdatePolicyTest.release("v1.2.0")
-        outcome = CheckOutcome.Newer(release)
-        now += 7 * hour
-        c.maybeAutoCheck(true)
-        assertEquals(UpdateState.Available(release), c.state.value)
-    }
-
-    @Test fun ignoredVersionPersistsInUiPreferences() {
+    @Test fun manualCheckTimePersistsInPreferences() {
         val app = RuntimeEnvironment.getApplication()
-        val c = controller(prefs = UiPreferences(app))
-        c.checkNow()
-        c.ignore()
-        val reopened = UiPreferences(app)
-        assertEquals("v1.1.0", reopened.ignoredUpdateTag)
-        assertEquals(now, reopened.lastUpdateCheckMillis)
-        assertTrue("on by default", reopened.autoCheckUpdates)
-        // A fresh start within six hours stays quiet; the ignored tag stays silent after that.
-        assertFalse(controller(prefs = reopened).maybeAutoCheck(true))
-        now += 7 * hour
-        val later = controller(prefs = UiPreferences(app))
-        assertTrue(later.maybeAutoCheck(true))
-        assertEquals(UpdateState.Idle, later.state.value)
+        controller(prefs = UiPreferences(app)).checkNow()
+        assertEquals(now, UiPreferences(app).lastUpdateCheckMillis)
     }
 
     @Test fun manualCheckAnswers() {
@@ -142,6 +108,7 @@ class UpdateControllerTest {
         outcome = CheckOutcome.UpToDate
         c.checkNow()
         assertEquals(UpdateState.UpToDate, c.state.value)
+        assertTrue(c.state.value.showsDialog)
         c.dismiss()
         outcome = CheckOutcome.RateLimited
         c.checkNow()
@@ -150,13 +117,6 @@ class UpdateControllerTest {
         outcome = CheckOutcome.Failed("offline")
         c.checkNow()
         assertEquals(UpdateState.CheckFailed(rateLimited = false), c.state.value)
-    }
-
-    @Test fun automaticFailuresStaySilent() {
-        outcome = CheckOutcome.RateLimited
-        val c = controller()
-        c.maybeAutoCheck(true)
-        assertEquals(UpdateState.Idle, c.state.value)
     }
 
     @Test fun downloadVerifyAndInstall() {
@@ -181,10 +141,10 @@ class UpdateControllerTest {
         c.openInstallPermission()
         assertTrue(installer.openedSettings)
         // Back on Home without allowing it: still waiting.
-        c.maybeAutoCheck(true)
+        c.resumeAfterPermission()
         assertEquals(UpdateState.NeedsPermission(release), c.state.value)
         installer.allowed = true
-        c.maybeAutoCheck(true)
+        c.resumeAfterPermission()
         assertEquals(UpdateState.Installing(release), c.state.value)
         assertEquals(1, installer.installed.size)
     }
@@ -236,9 +196,7 @@ class UpdateControllerTest {
     }
 
     private class MemoryPrefs : UpdatePrefs {
-        override var autoCheckUpdates = true
         override var testVersions = false
-        override var ignoredUpdateTag: String? = null
         override var lastUpdateCheckMillis = 0L
     }
 

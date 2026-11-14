@@ -57,7 +57,6 @@ class HomeActivity : ComponentActivity() {
         if (!state.showsDialog || (state is UpdateState.Available && !quiet)) return
         val actions = remember(updater) {
             object : UpdateDialogActions {
-                override fun ignore() = updater.ignore()
                 override fun later() = updater.later()
                 override fun download() = updater.download()
                 override fun cancel() = updater.cancel()
@@ -68,22 +67,9 @@ class HomeActivity : ComponentActivity() {
         UpdateDialog(state, updater.current.toString(), actions)
     }
 
-    override fun onPause() {
-        window.decorView.removeCallbacks(autoUpdateCheck)
-        super.onPause()
-    }
-
-    /** At most every 6 hours, with Home in front, set up done and no session (UpdatePolicy). */
-    private val autoUpdateCheck = Runnable {
-        if (!UiPreferences(this).setupDone) return@Runnable
-        val connection = Connection.get(this)
-        Updates.get(this).maybeAutoCheck(UpdatePolicy.sessionQuiet(connection.state.value, connection.pendingSwitch.value))
-    }
-
     override fun onResume() {
         super.onResume()
-        // After Connection.onHomeShown below had its chance to start a session, and after startup.
-        window.decorView.postDelayed(autoUpdateCheck, UPDATE_CHECK_DELAY_MILLIS)
+        Updates.get(this).resumeAfterPermission()
         // After the first frames: the ":aa" process start competes with Home's first draw (CarLinkApplication.deferStartupWork).
         window.decorView.postDelayed({ Connection.prewarm(this) }, PREWARM_DELAY_MILLIS)
         Connection.onHomeShown(this)
@@ -139,7 +125,6 @@ class HomeActivity : ComponentActivity() {
         const val EXTRA_AUTO_PHONE_KIND = "com.carlink.app.extra.AUTO_PHONE_KIND"
         const val EXTRA_AUTO_PHONE_NAME = "com.carlink.app.extra.AUTO_PHONE_NAME"
         private const val PREWARM_DELAY_MILLIS = 2_500L
-        private const val UPDATE_CHECK_DELAY_MILLIS = 8_000L
         fun intent(context: Context): Intent = Intent(context, HomeActivity::class.java)
 
         /** DiPlay's page name for its settings, also used by CarPlay's "CarLink settings" menu button. */
