@@ -4,6 +4,10 @@ CarLink's releases, newest first. Versions follow `major.minor.patch`; each one 
 [GitHub](https://github.com/dorsi90/CarLink/releases) with its APK. The text under each version
 is what the in-app update popup shows.
 
+## [1.0.21] - 2026-11-15
+
+- A manual update check now holds new automatic CarPlay and Android Auto connections until the update flow is closed, so a phone cannot take the screen away during installation. A projection already running is left in place.
+
 ## [1.0.20] - 2026-11-15
 
 - Diagnostics can clear app logs, temporary files and cached exports while preserving settings and phone choices.

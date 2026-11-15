@@ -221,6 +221,15 @@ class SessionManager(
     private val _state = MutableStateFlow<SessionState>(SessionState.Idle)
     val state: StateFlow<SessionState> = _state.asStateFlow()
 
+    /** A manual update check or installation is in progress. Manual Connect and Try again still work. */
+    @Volatile private var automaticStartsHeld = false
+
+    fun holdAutomaticStartsForUpdate(held: Boolean) {
+        if (automaticStartsHeld == held) return
+        automaticStartsHeld = held
+        note("automatic starts ${if (held) "held for update" else "released after update"}")
+    }
+
     private val _pendingSwitch = MutableStateFlow<SessionRequest?>(null)
 
     /** Bluetooth phones already offered during the current session (one offer each). */
@@ -364,6 +373,7 @@ class SessionManager(
             main.removeCallbacks(usbGoneCheck)
             return note("USB re-attach during the $engine session; left to the engine")
         }
+        if (automaticStartsHeld) return note("USB $engine phone: automatic start held for update")
         // Stopping a USB session re-enumerates the phone too; that is not the driver plugging in.
         // A real re-plug after stopping a wireless session (or the other phone) is honoured at once.
         if (driverStoppedUsbEngine == engine && SystemClock.uptimeMillis() - driverStoppedAt < REENUMERATION_WINDOW_MILLIS) {
@@ -445,6 +455,7 @@ class SessionManager(
             return note("wireless recovery budget exhausted for this phone; waiting for Try again")
         }
         when {
+            automaticStartsHeld -> note("Bluetooth $engine phone: automatic start held for update")
             !environment.autoConnectBluetooth -> note("Bluetooth $engine phone: automatic start is off")
             // Nothing wireless can start here; neither a start nor a switch offer would help.
             environment.wirelessUnavailable(engine) -> note("Bluetooth $engine phone: wireless is not available on this stereo")
@@ -508,6 +519,7 @@ class SessionManager(
         if (address == null) return
         val now = SystemClock.uptimeMillis()
         when {
+            automaticStartsHeld -> return
             !environment.autoConnectBluetooth || environment.autoConnectPaused -> return
             _state.value !is SessionState.Idle -> return
             // No Bluetooth attempt and no Wi-Fi Direct churn on a stereo where wireless cannot start.
@@ -535,7 +547,8 @@ class SessionManager(
      */
     fun onHomeShown(options: List<PhoneOption>, lastPhone: String?) {
         val now = SystemClock.uptimeMillis()
-        if (!environment.autoConnectBluetooth || environment.autoConnectPaused || _state.value !is SessionState.Idle) return
+        if (automaticStartsHeld || !environment.autoConnectBluetooth || environment.autoConnectPaused ||
+            _state.value !is SessionState.Idle) return
         // Phones that cannot start wirelessly here (or are on USB) are no candidates.
         val usable = options.filter { o -> o.kind.engine?.let { !environment.wirelessUnavailable(it) && !usbHolds(it) } == true }
         when (val decision = PhoneChoice.decide(usable, lastPhone)) {
@@ -617,6 +630,7 @@ class SessionManager(
     fun forgetPhone(phoneAddress: String) = profiles.forget(phoneAddress)
 
     fun onSettingsChanged() {
+        if (automaticStartsHeld) return
         if (_state.value !is SessionState.Blocked) return
         note("settings changed; checking the blocked request again")
         retry()
@@ -1048,7 +1062,7 @@ class SessionManager(
      */
     private fun scheduleWirelessRecovery(a: Attempt, reason: FailureReason, detail: String?): Boolean {
         if (!recoveringWireless(a) ||
-            environment.autoConnectPaused || reason !in RECOVERABLE_WIRELESS_FAILURES ||
+            automaticStartsHeld || environment.autoConnectPaused || reason !in RECOVERABLE_WIRELESS_FAILURES ||
             wirelessRecoveryCount >= MAX_WIRELESS_RECOVERIES) return false
         val current = _state.value as? SessionState.Active ?: return false
         val delay = WIRELESS_RECOVERY_DELAY_MILLIS
@@ -1070,7 +1084,7 @@ class SessionManager(
         val resume = Runnable {
             wirelessRecovery = null
             if (sessionToken != token || !_state.value.isActive) return@Runnable
-            if (environment.autoConnectPaused) { stop(); return@Runnable }
+            if (automaticStartsHeld || environment.autoConnectPaused) { stop(); return@Runnable }
             recoveries.clear()
             quickRetries = 0
             // begin rechecks permissions/radios, and waits for stop completion before starting.

@@ -52,6 +52,9 @@ object Updates {
                 kotlinx.coroutines.flow.combine(connection.state, connection.pendingSwitch) { s, p -> UpdatePolicy.sessionQuiet(s, p) }
                     .first { quiet -> quiet.also { if (!it) Log.i(TAG, "update ready; installing once the session ends") } }
             },
+            holdAutomaticStarts = { held ->
+                com.carlink.core.connection.Connection.get(app).holdAutomaticStartsForUpdate(held)
+            },
         )
     }
 }

@@ -84,9 +84,16 @@ class UpdateController(
      * cover a projection while driving, and installing ends both engines (lifecycle audit #7).
      */
     private val awaitSessionQuiet: suspend () -> Unit = {},
+    /** Prevents new automatic sessions while the manual update flow is on screen. */
+    private val holdAutomaticStarts: (Boolean) -> Unit = {},
 ) {
     private val _state = MutableStateFlow<UpdateState>(UpdateState.Idle)
     val state: StateFlow<UpdateState> = _state.asStateFlow()
+
+    private fun show(next: UpdateState) {
+        holdAutomaticStarts(next !is UpdateState.Idle)
+        _state.value = next
+    }
 
     private val _lastCheck = MutableStateFlow(prefs.lastUpdateCheckMillis)
     /** Wall-clock time of the last check, 0 for never. */
@@ -119,33 +126,33 @@ class UpdateController(
         val now = clock()
         prefs.lastUpdateCheckMillis = now
         _lastCheck.value = now
-        _state.value = UpdateState.Checking
+        show(UpdateState.Checking)
         job = scope.launch {
             val outcome = withContext(io) { source.latest() }
             _latestBetaVersion.value = (source as? GitHubReleaseSource)?.latestBetaVersion
             log("manual check: $outcome")
-            _state.value = when (outcome) {
+            show(when (outcome) {
                 is CheckOutcome.Newer ->
                     if (outcome.release.version > current) UpdateState.Available(outcome.release)
                     else UpdateState.UpToDate
                 CheckOutcome.UpToDate -> UpdateState.UpToDate
                 CheckOutcome.RateLimited -> UpdateState.CheckFailed(rateLimited = true)
                 is CheckOutcome.Failed -> UpdateState.CheckFailed(rateLimited = false)
-            }
+            })
         }
     }
 
     /** Decline the offer until the next manual check. */
     fun later() {
-        if (_state.value is UpdateState.Available) _state.value = UpdateState.Idle
+        if (_state.value is UpdateState.Available) show(UpdateState.Idle)
     }
 
     /** Close an answer or a failure. */
     fun dismiss() {
         when (_state.value) {
-            UpdateState.UpToDate, is UpdateState.CheckFailed, is UpdateState.Failed -> _state.value = UpdateState.Idle
+            UpdateState.UpToDate, is UpdateState.CheckFailed, is UpdateState.Failed -> show(UpdateState.Idle)
             // Android's install screen is up (or never came); closing ours leaves the decision there.
-            is UpdateState.Installing -> _state.value = UpdateState.Idle
+            is UpdateState.Installing -> show(UpdateState.Idle)
             is UpdateState.Available -> later()
             else -> Unit
         }
@@ -160,7 +167,7 @@ class UpdateController(
         } ?: return
         if (job?.isActive == true) return
         val file = File(downloadDir, ReleaseRepo.apkName(release.version))
-        _state.value = UpdateState.Downloading(release, 0L, release.apkSize.takeIf { it > 0 })
+        show(UpdateState.Downloading(release, 0L, release.apkSize.takeIf { it > 0 }))
         job = scope.launch {
             try {
                 val checksum = withContext(io) { http.getText(release.checksumUrl) }
@@ -182,7 +189,7 @@ class UpdateController(
                         }
                     }
                 }
-                _state.value = UpdateState.Verifying(release)
+                show(UpdateState.Verifying(release))
                 val failure = withContext(io) { verifier.verify(file, expected) }
                 if (failure != null) {
                     log("verification failed: $failure")
@@ -214,7 +221,7 @@ class UpdateController(
         job?.cancel()
         verifiedFile?.delete()
         verifiedFile = null
-        _state.value = UpdateState.Available(release)
+        show(UpdateState.Available(release))
     }
 
     /** Opens Android's "Install unknown apps" page; the install continues when Home resumes. */
@@ -229,11 +236,11 @@ class UpdateController(
 
     private suspend fun installOrAsk(release: ReleaseInfo, file: File) {
         if (!installer.canInstall()) {
-            _state.value = UpdateState.NeedsPermission(release)
+            show(UpdateState.NeedsPermission(release))
             return
         }
         awaitSessionQuiet()
-        _state.value = UpdateState.Installing(release)
+        show(UpdateState.Installing(release))
         try {
             withContext(io) { installer.install(file) }
             // The session holds its own copy now.
@@ -255,7 +262,7 @@ class UpdateController(
         when (status) {
             InstallStatus.WaitingForUser -> Unit
             // Usually not seen: Android stops CarLink to replace it.
-            InstallStatus.Success -> { deleteVerified(); _state.value = UpdateState.Idle }
+            InstallStatus.Success -> { deleteVerified(); show(UpdateState.Idle) }
             InstallStatus.Aborted -> fail(installing.release, UpdateError.INSTALL_CANCELLED, verifiedFile)
             is InstallStatus.Failure -> fail(installing.release, UpdateError.INSTALL, verifiedFile, status.message)
         }
@@ -264,7 +271,7 @@ class UpdateController(
     private fun fail(release: ReleaseInfo, error: UpdateError, file: File?, detail: String? = null) {
         file?.delete()
         deleteVerified()
-        _state.value = UpdateState.Failed(release, error, detail)
+        show(UpdateState.Failed(release, error, detail))
     }
 
     private fun deleteVerified() {

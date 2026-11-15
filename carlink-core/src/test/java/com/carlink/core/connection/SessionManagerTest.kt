@@ -719,6 +719,28 @@ class SessionManagerTest {
         assertEquals("paused by the driver", 1, starts.size)
     }
 
+    @Test fun updateHoldPreventsNewAutomaticSessionsButAllowsManualConnect() {
+        val m = manager()
+        m.holdAutomaticStartsForUpdate(true)
+        m.onHomeShown("AA:BB", PhoneKind.ANDROID, "Pixel")
+        m.onHomeShown(listOf(PhoneOption("AA:BB", "Pixel", PhoneKind.ANDROID, present = true)), "AA:BB")
+        m.onBluetoothPhone("AA:BB", PhoneKind.ANDROID, "Pixel")
+        m.onUsbPhone(PhoneKind.ANDROID, "Pixel", null)
+        idle()
+        assertTrue(starts.isEmpty())
+        assertEquals(SessionState.Idle, m.state.value)
+
+        m.connect("AA:BB", PhoneKind.ANDROID, "Pixel")
+        idle()
+        assertEquals(listOf("ANDROID_AUTO start WIRELESS WIFI_DIRECT"), starts)
+
+        m.stop(); idle()
+        advance(SessionManager.HOME_AUTO_START_COOLDOWN_MILLIS + 1)
+        m.holdAutomaticStartsForUpdate(false)
+        m.onHomeShown("AA:BB", PhoneKind.ANDROID, "Pixel"); idle()
+        assertEquals(2, starts.size)
+    }
+
     @Test fun unpluggingAUsbPhoneNeverStartsTheLastWirelessPhone() {
         val m = manager()
         m.onUsbPhone(PhoneKind.ANDROID, "S25", null); idle()

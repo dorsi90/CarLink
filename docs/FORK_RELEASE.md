@@ -17,3 +17,5 @@ The app checks for updates only when **Settings › About › Check for updates*
 to the published release list, which includes pre-releases. Drafts are invisible to the app.
 The latest Beta version shown beneath the switch is filled by that manual check; the switch
 does not start a network request.
+While a manual update check or installation is open, new automatic phone connections wait;
+an existing projection continues until the driver disconnects it.

@@ -34,6 +34,7 @@ class UpdateControllerTest {
     private var facts: ApkFacts? = ApkFacts(Updates.RELEASE_PACKAGE, 10100L, setOf(ReleaseKey.normalized))
     private var checksum: String? = null
     private var downloadFails = false
+    private val automaticStartsHeld = mutableListOf<Boolean>()
     private val installer = FakeInstaller()
     private val prefs = MemoryPrefs()
     private lateinit var downloadDir: File
@@ -60,6 +61,7 @@ class UpdateControllerTest {
             verifier = UpdateVerifier(JavaSha256, { facts }, Updates.RELEASE_PACKAGE, 10000L),
             installer = installer, prefs = prefs, current = AppVersion(1, 0, 0), supported = supported,
             downloadDir = downloadDir, clock = { now }, awaitSessionQuiet = { quiet?.await() },
+            holdAutomaticStarts = { automaticStartsHeld += it },
         )
     }
 
@@ -95,6 +97,20 @@ class UpdateControllerTest {
         c.checkNow()
         assertEquals(2, checks)
         assertEquals(UpdateState.Available(release), c.state.value)
+    }
+
+    @Test fun automaticStartsAreHeldFromCheckUntilTheOfferIsDismissed() {
+        val c = controller()
+        c.checkNow()
+        assertEquals(UpdateState.Available(release), c.state.value)
+        assertTrue(automaticStartsHeld.isNotEmpty())
+        assertTrue(automaticStartsHeld.all { it })
+        c.download()
+        assertEquals(UpdateState.Installing(release), c.state.value)
+        assertTrue(automaticStartsHeld.all { it })
+        c.dismiss()
+        assertEquals(UpdateState.Idle, c.state.value)
+        assertEquals(false, automaticStartsHeld.last())
     }
 
     @Test fun manualCheckTimePersistsInPreferences() {
