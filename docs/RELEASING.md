@@ -17,7 +17,7 @@ published exactly as `scripts/release.sh` produces it.
   1.2.3 → 10203). Minor and patch must stay below 100; the build fails otherwise.
 - The Git tag and GitHub release are `vX.Y.Z`; the assets are `CarLink-X.Y.Z.apk` and
   `CarLink-X.Y.Z.apk.sha256`. The app ignores releases with other tags or asset names and drafts,
-  and offers pre-releases only to copies with "Get test versions" on (see "Test versions").
+  and offers pre-releases only to copies with "Include Beta versions" on (see "Test versions").
 - `CHANGELOG.md` gets a `## [X.Y.Z] - YYYY-MM-DD` section, written for drivers. Its text becomes
   the release notes that the update popup shows (unless you pass `--notes-file`).
 
@@ -107,7 +107,7 @@ Never commit any of these files. `.gitignore` blocks `*.jks`, `*.keystore`, `*.p
 ## Test versions (pre-releases)
 
 A test version is an ordinary release (same `vX.Y.Z` tag, same two assets, same key and checks)
-that GitHub marks as a pre-release. Only copies with Settings › About › **Get test versions** on
+that GitHub marks as a pre-release. Only copies with Settings › About › **Include Beta versions** on
 see it: they read `GET /repos/F-e-n-y-x/CarLink/releases?per_page=20` instead of
 `releases/latest` and take the highest usable version, pre-release or not
 (`ReleaseParser.newest`). Every other copy keeps reading `releases/latest`, which GitHub never
@@ -144,7 +144,7 @@ The updater lives in `app/src/main/java/com/carlink/app/update/` (logic, no UI) 
   Debug builds (`com.carlink.app.hudtest`) and builds signed with any other key never do.
 - Checks start when the driver taps **Verifica aggiornamenti** in Settings › About.
   The app uses the configured GitHub repository's latest release, or includes pre-releases
-  when **Get test versions** is selected. The dialog offers a newer release, reports that
+  when **Include Beta versions** is selected. The dialog offers a newer release, reports that
   there is no newer release, or shows a check error.
 - The APK is downloaded into the app's cache. Before installing, all three must pass, or the file
   is deleted and the popup says why: its SHA-256 equals the `.sha256` asset; PackageManager reads

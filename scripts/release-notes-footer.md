@@ -44,5 +44,5 @@ GPL-3.0) and [DiAuto](https://github.com/shihabal3amri/DiAuto) (Android Auto, AG
 CarLink is not affiliated with Apple or Google; CarPlay is a trademark of Apple Inc. and Android
 Auto a trademark of Google LLC.
 
-Found a problem? See [troubleshooting](https://github.com/F-e-n-y-x/CarLink/blob/main/docs/TROUBLESHOOTING.md),
-or tap **Report on GitHub** in CarLink (Home or Diagnostics) to open an issue with the log and the error filled in.
+Found a problem? See [troubleshooting](https://github.com/dorsi90/CarLink/blob/main/docs/TROUBLESHOOTING.md).
+You can share the connection log from Diagnostics and open an issue on the fork.

@@ -92,6 +92,10 @@ class UpdateController(
     /** Wall-clock time of the last check, 0 for never. */
     val lastCheck: StateFlow<Long> = _lastCheck.asStateFlow()
 
+    private val _latestBetaVersion = MutableStateFlow<AppVersion?>(null)
+    /** Filled only by a manual check with beta versions included. */
+    val latestBetaVersion: StateFlow<AppVersion?> = _latestBetaVersion.asStateFlow()
+
     private var job: Job? = null
     private var verifiedFile: File? = null
 
@@ -101,7 +105,7 @@ class UpdateController(
     }
 
     private val _testVersions = MutableStateFlow(prefs.testVersions)
-    /** "Get test versions" (GitHub pre-releases). */
+    /** "Include Beta versions" (GitHub pre-releases). */
     val testVersions: StateFlow<Boolean> = _testVersions.asStateFlow()
 
     fun setTestVersions(enabled: Boolean) {
@@ -118,6 +122,7 @@ class UpdateController(
         _state.value = UpdateState.Checking
         job = scope.launch {
             val outcome = withContext(io) { source.latest() }
+            _latestBetaVersion.value = (source as? GitHubReleaseSource)?.latestBetaVersion
             log("manual check: $outcome")
             _state.value = when (outcome) {
                 is CheckOutcome.Newer ->

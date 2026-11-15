@@ -54,7 +54,8 @@ androidComponents {
 val upstreamReleaseRepo = "F-e-n-y-x/CarLink"
 val upstreamReleasePackage = "com.carlink.app"
 val upstreamCertificate = "037468ca5beb70ea5f68543329b03368247dfb393d3f626a6b472d10e5657d21"
-val releaseRepo = providers.gradleProperty("carlink.releaseRepo").getOrElse(upstreamReleaseRepo)
+// A fork build must never silently check upstream for updates.
+val releaseRepo = providers.gradleProperty("carlink.releaseRepo").get()
 val releasePackage = providers.gradleProperty("carlink.applicationId").get()
 val releaseCertificate = providers.gradleProperty("carlink.releaseCertSha256")
     .map { it.replace(":", "").lowercase() }.getOrElse(upstreamCertificate)
@@ -86,7 +87,7 @@ android {
         // Releases: change versionName only. versionCode = major * 10000 + minor * 100 + patch
         // (1.0.0 → 10000, 1.2.3 → 10203), so minor and patch stay below 100. The in-app updater
         // (update/AppVersion.kt) and scripts/release.sh rely on it; docs/RELEASING.md.
-        versionName = "1.0.19"
+        versionName = "1.0.20"
         versionCode = carLinkVersionCode(versionName!!)
         buildConfigField("String", "DIPLAY_VERSION_NAME", "\"$diPlayVersionName\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

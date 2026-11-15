@@ -75,8 +75,9 @@ internal data class AboutUpdatesUi(
     val lastCheck: Long,
     /** "Now" for the "last checked" text; fixed in the gallery. */
     val now: Long = System.currentTimeMillis(),
-    /** "Get test versions" (GitHub pre-releases). */
+    /** "Include Beta versions" (GitHub pre-releases). */
     val testVersions: Boolean = false,
+    val latestBetaVersion: com.carlink.app.update.AppVersion? = null,
 )
 
 internal interface AboutUpdateActions {
@@ -123,6 +124,7 @@ fun AboutScreen(onBack: () -> Unit) {
     val state by updater.state.collectAsStateWithLifecycle()
     val lastCheck by updater.lastCheck.collectAsStateWithLifecycle()
     val testVersions by updater.testVersions.collectAsStateWithLifecycle()
+    val latestBetaVersion by updater.latestBetaVersion.collectAsStateWithLifecycle()
     val actions = remember(updater) {
         object : AboutUpdateActions {
             override fun checkNow() = updater.checkNow()
@@ -130,7 +132,7 @@ fun AboutScreen(onBack: () -> Unit) {
         }
     }
     AboutContent(facts, onBack,
-        updates = AboutUpdatesUi(updater.supported, state, lastCheck, System.currentTimeMillis(), testVersions),
+        updates = AboutUpdatesUi(updater.supported, state, lastCheck, System.currentTimeMillis(), testVersions, latestBetaVersion),
         updateActions = actions)
 }
 
@@ -325,7 +327,8 @@ private fun UpdatesCard(facts: AboutFacts, updates: AboutUpdatesUi, actions: Abo
         )
         GroupDivider()
         SwitchRow(stringResource(R.string.carlink_about_test_versions), updates.testVersions && updates.supported, actions::setTestVersions,
-            description = stringResource(R.string.carlink_about_test_versions_body), icon = R.drawable.carlink_ic_bug_report,
+            description = updates.latestBetaVersion?.let { stringResource(R.string.carlink_about_latest_beta, ltr(it.toString())) },
+            icon = R.drawable.carlink_ic_science,
             enabled = updates.supported)
     }
 }
@@ -411,6 +414,7 @@ private fun ColumnScope.LicensesContent(onRead: (String) -> Unit) {
 
 @Composable
 private fun ColumnScope.CreditsContent() {
+    CreditItem(stringResource(R.string.carlink_about_credit_tronica_name), stringResource(R.string.carlink_about_credit_tronica))
     CreditItem(stringResource(R.string.carlink_about_lic_diplay_name), stringResource(R.string.carlink_about_credit_diplay))
     CreditItem(stringResource(R.string.carlink_about_lic_diauto_name), stringResource(R.string.carlink_about_credit_diauto))
     CreditItem(stringResource(R.string.carlink_about_credit_openheadunit_name), stringResource(R.string.carlink_about_credit_openheadunit))

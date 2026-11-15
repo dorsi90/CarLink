@@ -29,8 +29,8 @@ run by the stereo's own firmware (common on FYT and ZLink-type units), and apps 
 neither CarPlay nor Android Auto can start wirelessly. Re-pairing or turning Bluetooth off and on
 does not help. Connect the phone with a USB cable (**How to connect** shows how); it works the
 same. Diagnostics shows **Car stereo Bluetooth is a separate module** with what was found. To help
-add wireless for your stereo, tap **Report on GitHub** in Diagnostics (or **Share log** and
-[open an issue](https://github.com/F-e-n-y-x/CarLink/issues/new/choose)): the report says which kind
+add wireless for your stereo, tap **Share log** in Diagnostics and
+[open an issue](https://github.com/dorsi90/CarLink/issues/new/choose): the log says which kind
 of module it is. Details: [design/EXTERNAL_BLUETOOTH.md](../design/EXTERNAL_BLUETOOTH.md).
 
 **Trying wireless Android Auto through the stereo's module (experimental).** Settings ›
@@ -39,14 +39,14 @@ Connection › **Show advanced** › **Wireless through the stereo's Bluetooth m
 instead. It is off by default and not yet tested on a real stereo. On an FYT stereo, first disable
 the stereo's own **Car Link** app (`com.syu.carlink`) in Android Settings › Apps; CarLink does not
 do it for you. Then pair the phone with the stereo as usual, tap **Connect**, and afterwards send
-**Report on GitHub** from Diagnostics, whether it worked or not: the log shows the last step reached
+**Share log** from Diagnostics, whether it worked or not: the log shows the last step reached
 ([step by step](../design/EXTERNAL_BLUETOOTH.md#trying-it-on-a-stereo-step-by-step)). CarPlay is not
 covered.
 
 **"Couldn't reach the stereo's Bluetooth module".** The experimental setting above is on, but the
 module did not answer: on an FYT stereo the stereo's own Car Link app is usually still enabled;
 otherwise this stereo's module is not one CarLink can talk to yet. Turn the setting off and use the
-USB cable, and send the report from Diagnostics so support can be added.
+USB cable, and share the log from Diagnostics so support can be added.
 
 **Android Auto 17.8: phone shows "Connecting to Android Auto" then gives up.** Android Auto
 17.8 (October 2026) starts wireless only once this screen is connected to the phone as a
@@ -141,7 +141,7 @@ output**. Try, one at a time, reconnecting after each (Direct video output and R
    switcher** off. Less for the GPU to draw next to CarPlay.
 
 Changing Resolution, Frame rate or Direct video output sets Picture to **Custom**; choose
-**Automatic** again to go back. If it still lags, reproduce it and tap **Report on GitHub** in
+**Automatic** again to go back. If it still lags, reproduce it and tap **Share log** in
 **Settings › General › Diagnostics** right after: the log has the stereo's decoder, GPU and
 processor, and the picture CarLink asked for.
 
@@ -217,32 +217,11 @@ itself.
 
 ## Reporting a problem
 
-**From the stereo, in one step: Report on GitHub.** Reproduce the problem, then tap **Report on
-GitHub** on Home (it is there when Home says it couldn't connect) or in **Settings › General ›
-Diagnostics**, next to Share log. A sheet shows what goes into the report; **Open GitHub** opens
-the stereo's browser on a new bug report with everything filled in:
-
-- the title (for example "Android Auto · wireless · couldn't connect: Your phone didn't answer");
-- the CarLink version, the screen (maker, model, chip, Android version, size), the phone's name
-  and whether it is an iPhone or an Android phone, CarPlay or Android Auto, the connection type
-  and the car brand;
-- what happened: Home's message and the technical detail (the problem and failure codes, the
-  engine's own message, the session number, the time, and what the stereo Bluetooth check found);
-- a log excerpt: the last session's CarLink lines first, then the engines' errors from the last
-  10 minutes, the timing lines and the newest lines, as much as fits in a link (about 7,500
-  characters). It ends with how many more lines only **Share log** has.
-
-Addresses and Wi-Fi or hotspot passwords are removed before anything leaves the stereo. Add what
-you did and what you expected, look it over, and tap **Submit**. The browser must be signed in to
-GitHub (once; it stays signed in). If the stereo has no browser, CarLink shows a QR code instead:
-scan it with your phone to open a shorter report (title, version, screen and the error) and attach
-the file from **Share log**.
-
-**By hand:**
+**Share the connection log:**
 
 1. Reproduce it, then open **Settings › General › Diagnostics** and tap **Share log**. The log
    merges CarPlay, Android Auto and CarLink's own decisions, with addresses hidden.
-2. [Open a bug report](https://github.com/F-e-n-y-x/CarLink/issues/new/choose) with: the screen
+2. [Open a bug report](https://github.com/dorsi90/CarLink/issues/new/choose) with: the screen
    (head unit or tablet model) and its Android version, the phone and its iOS or Android version,
    CarPlay or Android Auto, USB or wireless (and which wireless method), what you expected and
    what happened, and the log.

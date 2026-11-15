@@ -7,7 +7,7 @@ import com.carlink.core.connection.SessionState
 interface UpdatePrefs {
     /** Wall-clock time of the last check attempt, 0 for never. */
     var lastUpdateCheckMillis: Long
-    /** "Get test versions": GitHub pre-releases are offered too; off by default. */
+    /** "Include Beta versions": GitHub pre-releases are offered too; off by default. */
     var testVersions: Boolean
 }
 

@@ -63,6 +63,6 @@
     <string name="carlink_about_updates_failed">Impossibile raggiungere GitHub. Controlla la connessione e riprova.</string>
     <string name="carlink_about_updates_rate_limited">GitHub ha limitato le richieste. Riprova più tardi.</string>
     <string name="carlink_about_updates_unsupported">This build doesn’t update itself. Install the release from GitHub to get updates.</string>
-    <string name="carlink_about_test_versions">Get test versions</string>
-    <string name="carlink_about_test_versions_body">Also offer test versions published before a release. They may have new problems; please report them. Each is checked and signed like a release.</string>
+    <string name="carlink_about_test_versions">Include Beta versions</string>
+    <string name="carlink_about_latest_beta">Latest Beta: %1$s</string>
 </resources>

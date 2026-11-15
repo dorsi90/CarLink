@@ -9,7 +9,7 @@ import org.json.JSONObject
 object ReleaseRepo {
     const val OWNER_REPO = BuildConfig.RELEASE_REPO
     const val LATEST_URL = "https://api.github.com/repos/$OWNER_REPO/releases/latest"
-    /** The newest releases, pre-releases included (drafts are visible only when signed in): "Get test versions". */
+    /** The newest releases, pre-releases included (drafts are visible only when signed in): "Include Beta versions". */
     const val LIST_URL = "https://api.github.com/repos/$OWNER_REPO/releases?per_page=20"
     const val DOWNLOAD_PREFIX = "https://github.com/$OWNER_REPO/releases/download/"
     const val ACCEPT = "application/vnd.github+json"
@@ -54,7 +54,7 @@ object ReleaseParser {
     }
 
     /**
-     * "Get test versions": the highest usable version in `GET /repos/{owner}/{repo}/releases` (a
+     * "Include Beta versions": the highest usable version in `GET /repos/{owner}/{repo}/releases` (a
      * JSON array), pre-releases included; drafts never. A pre-release uses the same `vX.Y.Z` tag and
      * assets as a release, so it is verified exactly the same way. [ParsedRelease.Unusable] when none is.
      */
@@ -65,6 +65,15 @@ object ReleaseParser {
         val parsed = (0 until list.length()).mapNotNull { list.optJSONObject(it) }.map { parse(it, allowPrerelease = true) }
         return parsed.filterIsInstance<ParsedRelease.Usable>().maxByOrNull { it.release.version }
             ?: parsed.firstOrNull() ?: ParsedRelease.Unusable(ParsedRelease.Reason.NO_APK)
+    }
+
+    /** Highest installable published beta in a release-list response, if present. */
+    fun newestBetaVersion(json: String): AppVersion? {
+        val list = try { JSONArray(json) } catch (_: JSONException) { return null }
+        return (0 until list.length()).mapNotNull { list.optJSONObject(it) }
+            .filter { it.optBoolean("prerelease") }
+            .mapNotNull { (parse(it, allowPrerelease = true) as? ParsedRelease.Usable)?.release?.version }
+            .maxOrNull()
     }
 
     private fun parse(release: JSONObject, allowPrerelease: Boolean): ParsedRelease {

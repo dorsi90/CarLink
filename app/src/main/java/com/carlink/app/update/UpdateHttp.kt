@@ -139,8 +139,12 @@ class GitHubReleaseSource(
     private val current: AppVersion,
     private val testVersions: () -> Boolean = { false },
 ) : ReleaseSource {
+    @Volatile var latestBetaVersion: AppVersion? = null
+        private set
+
     override fun latest(): CheckOutcome {
         val beta = testVersions()
+        latestBetaVersion = null
         val answer = try { http.getText(if (beta) ReleaseRepo.LIST_URL else ReleaseRepo.LATEST_URL, ReleaseRepo.ACCEPT) } catch (e: IOException) {
             return CheckOutcome.Failed(e.message ?: e.javaClass.simpleName)
         }
@@ -149,7 +153,10 @@ class GitHubReleaseSource(
             // No published release yet.
             answer.code == 404 -> CheckOutcome.UpToDate
             answer.code !in 200..299 -> CheckOutcome.Failed("HTTP ${answer.code}")
-            else -> when (val parsed = if (beta) ReleaseParser.newest(answer.body) else ReleaseParser.parse(answer.body)) {
+            else -> when (val parsed = if (beta) {
+                latestBetaVersion = ReleaseParser.newestBetaVersion(answer.body)
+                ReleaseParser.newest(answer.body)
+            } else ReleaseParser.parse(answer.body)) {
                 is ParsedRelease.Unusable -> CheckOutcome.UpToDate
                 is ParsedRelease.Usable ->
                     if (parsed.release.version > current) CheckOutcome.Newer(parsed.release) else CheckOutcome.UpToDate

@@ -61,8 +61,8 @@ private val lowEndEntries = setOf("home/ready-no-phone", "home/failed-same-wifi-
     "setup/pair-found-iphone", "setup/pair-cable-waiting",
     // A stereo whose Bluetooth is an external module (the user's FYT unit is a 1280×720 cheap head unit).
     "home/failed-external-bluetooth", "home/cable-only-iphone", "diagnostics/stereo-bluetooth-external", "setup/pair-external-bluetooth",
-    // Report on GitHub from the stereo itself (Diagnostics, Home's failure state).
-    "diagnostics/idle", "diagnostics/report-confirm", "diagnostics/report-qr", "home/failed-engine",
+    // The low-end head unit's Diagnostics and failure state.
+    "diagnostics/idle", "home/failed-engine",
     // Steering-wheel buttons are set up on the stereo itself.
     "settings/sheet-wheel-keys", "settings/sheet-wheel-keys-learning")
 
@@ -70,10 +70,10 @@ val galleryConfigs = listOf(
     // Italian translations on an older head unit and a phone. Render only the named samples.
     GalleryConfig("headunit-it", UiProfile.CAR, "it-rIT-w1024dp-h600dp-land-mdpi", lite = true,
         entries = setOf("home/ready-no-phone", "home/connecting-notice-wifi", "settings/general-lab",
-            "settings/connection-external-module", "settings/sheet-aa-channel", "setup/permissions", "update/available", "about/updates-up-to-date")),
+            "settings/connection-external-module", "settings/sheet-aa-channel", "setup/permissions", "update/available", "about/updates-up-to-date", "about/sheet-credits")),
     GalleryConfig("phone-it", UiProfile.HANDHELD, "it-rIT-w400dp-h860dp-port-xxhdpi",
         entries = setOf("home/ready-no-phone", "home/connecting-notice-wifi", "settings/general-lab",
-            "settings/connection-external-module", "settings/sheet-aa-channel", "setup/permissions", "update/available", "about/updates-up-to-date")),
+            "settings/connection-external-module", "settings/sheet-aa-channel", "setup/permissions", "update/available", "about/updates-up-to-date", "about/sheet-credits")),
     // The user's Redmi Pad Pro: 2560×1600px at 281dpi, about 1460×914dp in landscape (HANDHELD).
     GalleryConfig("tablet", UiProfile.HANDHELD, "w1463dp-h914dp-land-280dpi",
         themes = listOf(ThemeMode.DARK, ThemeMode.LIGHT)),

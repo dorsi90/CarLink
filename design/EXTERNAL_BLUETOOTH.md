@@ -168,8 +168,8 @@ How a session uses it:
    Home says **Couldn't reach the stereo's Bluetooth module** with the cable help. Root is never
    required: `su` is only tried as upstream's fallback, and a stereo without it fails cleanly.
 
-Every step is logged in DiAuto's journal (`files/diagnostics/current.log`, in **Share log** and
-**Report on GitHub**) with a `NativeAA: [ZBT]`, `[BLINK]` or `[module]` prefix, and the milestones as
+Every step is logged in DiAuto's journal (`files/diagnostics/current.log`, available through
+**Share log**) with a `NativeAA: [ZBT]`, `[BLINK]` or `[module]` prefix, and the milestones as
 `WIRELESS_TIMING` lines:
 
 | Line | Means |
@@ -224,7 +224,7 @@ disabled first (CarLink refuses the route while it is enabled).
 5. On the phone, make sure Android Auto's wireless option is on; keep Wi-Fi and Location on the
    stereo on.
 6. Home › **Connect** with the phone (wireless). Wait up to a minute.
-7. Whatever happens, open Diagnostics › **Report on GitHub** (or **Share log**). The
+7. Whatever happens, open Diagnostics › **Share log**. The
    `WIRELESS_TIMING` lines above show the last step reached; the `[ZBT]`/`[BLINK]` lines around it
    say why.
 8. To go back: turn the setting off (wireless is blocked again) and use the cable.

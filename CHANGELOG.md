@@ -1,8 +1,16 @@
 # Changelog
 
 CarLink's releases, newest first. Versions follow `major.minor.patch`; each one is a release on
-[GitHub](https://github.com/F-e-n-y-x/CarLink/releases) with its APK. The text under each version
+[GitHub](https://github.com/dorsi90/CarLink/releases) with its APK. The text under each version
 is what the in-app update popup shows.
+
+## [1.0.20] - 2026-11-15
+
+- Diagnostics can clear app logs, temporary files and cached exports while preserving settings and phone choices.
+- Removed the GitHub issue report button and its unused reporting code.
+- About credits Tronica for system optimization and stability.
+- The optional update channel is named “Include Beta versions” and shows the latest Beta found during a manual check.
+- The update source is pinned to dorsi90/CarLink. Update checks remain manual.
 
 ## [1.0.16] - 2026-11-12
 

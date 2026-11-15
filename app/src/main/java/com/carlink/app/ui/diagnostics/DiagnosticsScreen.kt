@@ -28,8 +28,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -78,6 +80,7 @@ import com.carlink.app.diagnostics.CheckResult
 import com.carlink.app.diagnostics.CheckStatus
 import com.carlink.app.diagnostics.Checks
 import com.carlink.app.diagnostics.ConnectionLog
+import com.carlink.app.diagnostics.DiagnosticsCleanup
 import com.carlink.app.diagnostics.DecoderInfo
 import com.carlink.core.diagnostics.EventLog
 import com.carlink.app.diagnostics.LogLine
@@ -132,8 +135,7 @@ internal interface DiagnosticsActions {
     fun openSettings(category: SettingsCategory) {}
     fun shareLog() {}
     fun copyLog() {}
-    /** "Report a problem on GitHub" ([rememberReportProblem]). */
-    fun reportProblem() {}
+    fun clearLog() {}
     fun back() {}
 }
 
@@ -179,7 +181,22 @@ fun DiagnosticsScreen(vm: CarLinkViewModel, onBack: () -> Unit, openSettings: (S
         vm.refreshPhones()
     }
     val scope = rememberCoroutineScope()
-    val reportProblem = rememberReportProblem(vm)
+    var confirmClear by remember { mutableStateOf(false) }
+    if (confirmClear) AlertDialog(
+        onDismissRequest = { confirmClear = false },
+        title = { Text(stringResource(R.string.carlink_diag_clear_title)) },
+        text = { Text(stringResource(R.string.carlink_diag_clear_body)) },
+        confirmButton = { TextButton(onClick = {
+            confirmClear = false
+            scope.launch {
+                val cleared = withContext(Dispatchers.IO) { runCatching { DiagnosticsCleanup.clear(context) }.isSuccess }
+                android.widget.Toast.makeText(context,
+                    if (cleared) R.string.carlink_diag_clear_done else R.string.carlink_diag_clear_failed,
+                    android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }) { Text(stringResource(R.string.carlink_diag_clear_action)) } },
+        dismissButton = { TextButton(onClick = { confirmClear = false }) { Text(stringResource(R.string.carlink_diag_clear_cancel)) } },
+    )
     val actions = remember(vm) {
         object : DiagnosticsActions {
             override fun fix(fix: CheckFix) = when (fix) {
@@ -218,7 +235,7 @@ fun DiagnosticsScreen(vm: CarLinkViewModel, onBack: () -> Unit, openSettings: (S
             override fun copyLog() {
                 scope.launch { copyConnectionLog(context) }
             }
-            override fun reportProblem() = reportProblem()
+            override fun clearLog() { confirmClear = true }
             override fun back() = onBack()
         }
     }
@@ -278,7 +295,7 @@ internal fun DiagnosticsContent(ui: DiagnosticsUi, actions: DiagnosticsActions, 
                     CallAudioTestCard(ui.link.stage != LinkStage.IDLE)
                 }
                 Spacer(Modifier.width(dimens.gutter * 1.5f))
-                LogPanel(ui.log, filter, { filter = it }, actions::shareLog, actions::copyLog, actions::reportProblem,
+                LogPanel(ui.log, filter, { filter = it }, actions::shareLog, actions::copyLog, actions::clearLog,
                     Modifier.weight(0.53f).fillMaxHeight().padding(top = 8.dp, bottom = dimens.gutter))
             }
         } else {
@@ -296,7 +313,7 @@ internal fun DiagnosticsContent(ui: DiagnosticsUi, actions: DiagnosticsActions, 
                         SessionCard(ui); PhonesHealthCard(ui.health); ChecksCard(ui.checks, actions)
                     }
                     CallAudioTestCard(ui.link.stage != LinkStage.IDLE)
-                    LogPanel(ui.log, filter, { filter = it }, actions::shareLog, actions::copyLog, actions::reportProblem, Modifier.fillMaxWidth().height(logHeight))
+                    LogPanel(ui.log, filter, { filter = it }, actions::shareLog, actions::copyLog, actions::clearLog, Modifier.fillMaxWidth().height(logHeight))
                 }
             }
         }
@@ -562,7 +579,7 @@ private fun StatusGlyph(status: CheckStatus, size: Dp) {
 
 @Composable
 private fun LogPanel(log: List<LogLine>?, filter: LogFilter, onFilter: (LogFilter) -> Unit, onShare: () -> Unit, onCopy: () -> Unit,
-                     onReport: () -> Unit, modifier: Modifier) {
+                     onClear: () -> Unit, modifier: Modifier) {
     val scheme = MaterialTheme.colorScheme
     val shown = remember(log, filter) { log?.let { lines -> filter.source?.let { s -> lines.filter { it.source == s } } ?: lines } }
     GlassCard(modifier, contentPadding = PaddingValues(0.dp)) {
@@ -573,13 +590,13 @@ private fun LogPanel(log: List<LogLine>?, filter: LogFilter, onFilter: (LogFilte
                 Text(stringResource(R.string.carlink_diag_log_body), style = MaterialTheme.typography.bodySmall,
                     color = scheme.onSurfaceVariant)
                 Spacer(Modifier.height(if (isCar) 14.dp else 10.dp))
-                // The GitHub report, Share log and Copy full log side by side; they wrap on a narrow pane.
+                // Log actions wrap on a narrow pane.
                 androidx.compose.foundation.layout.FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(CarLinkTokens.dimens.targetGap),
                     verticalArrangement = Arrangement.spacedBy(CarLinkTokens.dimens.targetGap)) {
-                    GlassButton(stringResource(R.string.carlink_report_action), onReport, icon = R.drawable.carlink_ic_bug_report)
                     GlassButton(stringResource(R.string.carlink_diag_log_share), onShare, icon = R.drawable.carlink_ic_ios_share)
                     GlassButton(stringResource(R.string.carlink_diag_log_copy), onCopy, icon = R.drawable.carlink_ic_content_copy)
+                    GlassButton(stringResource(R.string.carlink_diag_clear_action), onClear, icon = R.drawable.carlink_ic_delete)
                 }
                 Spacer(Modifier.height(if (isCar) 18.dp else 12.dp))
             }

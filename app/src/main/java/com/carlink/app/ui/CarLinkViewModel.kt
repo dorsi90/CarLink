@@ -149,52 +149,6 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
     val link: StateFlow<LinkState> = session.state.map { it.toLinkState(AirPlayPersistence.loadDirectVideoOutput(app)) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, session.state.value.toLinkState(AirPlayPersistence.loadDirectVideoOutput(app)))
 
-    /** The current or last session of each engine in this process (Idle never replaces one): the issue report describes them. */
-    private val lastSessions = HashMap<Engine, com.carlink.app.diagnostics.LastSession>()
-    fun lastSessions(): Map<Engine, com.carlink.app.diagnostics.LastSession> = HashMap(lastSessions)
-
-    /** The car brand's name for the issue report ("Other / Generic" until one is chosen). */
-    fun carBrandName(): String? = vehicle.value.let { it.brand ?: it.detected }?.displayName
-
-    /** The phone's model and OS version from the engines' logs, kept for later issue reports. */
-    private fun rememberPhone(request: com.carlink.core.connection.SessionRequest) = kotlin.concurrent.thread(name = "carlink-remember-phone") {
-        // A full log parse: background priority, so it never competes with the first frames' decode.
-        android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND)
-        Thread.sleep(5_000) // the engines' files are written a moment after the picture
-        runCatching {
-            val log = com.carlink.app.diagnostics.ConnectionLog.read(app)
-            val start = com.carlink.app.diagnostics.GitHubIssueReport.lastStart(log, request.engine) ?: return@runCatching
-            com.carlink.app.diagnostics.IssueReporter.rememberPhone(app, request.engine, request.phoneName, start.timeMillis, log)
-        }
-    }
-
-    /** One line of the settings that shape a session, for the issue report. */
-    fun reportSettings(): String {
-        val u = _unified.value
-        val c = _connection.value
-        val d = _display.value
-        val v = _vehicle.value
-        fun on(b: Boolean) = if (b) "on" else "off"
-        val overlay = android.os.Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(app)
-        val vpn = runCatching { android.net.VpnService.prepare(app) == null }.getOrDefault(false)
-        return listOf(
-            "connection ${u.connectionMethod}",
-            "picture ${u.picture}",
-            "Direct video output ${on(AirPlayPersistence.loadDirectVideoOutput(app))}",
-            "root mode ${on(c.rootMode)}",
-            "Android Auto on this screen ${on(c.androidAutoOnScreen)}",
-            "overlay ${if (overlay) "granted" else "not granted"}",
-            "VPN consent ${if (vpn) "granted" else "not granted"}",
-            "auto-connect USB ${on(c.autoConnectUsb)}, Bluetooth ${on(c.autoConnectBluetooth)}, on boot ${on(c.startOnBoot)}",
-            "car ${(v.brand ?: v.detected)?.name ?: "not chosen"} (${v.profile})",
-            "UI profile ${d.uiProfileMode}, scale ${d.interfaceScale}",
-        ).joinToString("; ")
-    }
-
-    /** Saved Wi-Fi and hotspot passwords, which the issue report removes wherever they appear. */
-    fun savedSecrets(): List<String> = _unified.value.let { listOf(it.carHotspot.password, it.homeWifi.password) } +
-        listOfNotNull(runCatching { WifiEnvironmentReader.read(app, _unified.value).systemHotspot?.password }.getOrNull())
-
     private val _connectedSince = MutableStateFlow<Long?>(null)
     /** When the current attempt started (for the Connecting timer), or null. */
     private val _attemptStartedAt = MutableStateFlow<Long?>(null)
@@ -297,12 +251,6 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
                 addAction(android.hardware.usb.UsbManager.ACTION_USB_DEVICE_ATTACHED)
                 addAction(android.hardware.usb.UsbManager.ACTION_USB_DEVICE_DETACHED)
             }, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
-        }
-        viewModelScope.launch {
-            session.state.collect { state ->
-                state.engine?.let { lastSessions[it] = com.carlink.app.diagnostics.LastSession(state, System.currentTimeMillis()) }
-                if (state is SessionState.Active && state.phase == SessionState.Phase.Connected) rememberPhone(state.request)
-            }
         }
         viewModelScope.launch {
             link.collect { state ->

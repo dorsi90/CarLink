@@ -154,11 +154,6 @@ internal data class HomeUi(
     val usual: PhoneUsual? = null,
     /** What this stereo's Bluetooth is (null until the probe finished). */
     val stereo: StereoBluetooth? = null,
-    /**
-     * After a failure: the prefilled GitHub report, shown as a QR code to scan with a phone (the quick
-     * link small, the fullest link that still scans in the large view, and its plain text with a log excerpt).
-     */
-    val report: com.carlink.app.diagnostics.GitHubIssueReport.Report? = null,
 ) {
     /**
      * Wireless cannot start for the default phone's engine here (for either engine when no phone is
@@ -197,8 +192,6 @@ internal interface HomeActions {
     /** The one-tap fix for [problem]: turn a radio on, open a permission screen, switch path. */
     fun fix(problem: LinkProblem) {}
     fun navigate(route: Route) {}
-    /** "Report a problem on GitHub", offered on the failure states. */
-    fun reportProblem() {}
     /** CarPlay sound but no picture ([LinkNoticeKind.NO_PICTURE]): turn on Direct video output and reconnect. */
     fun turnOnDirectVideo() {}
     /** "Run Android Auto on this screen" (experimental Self Mode). */
@@ -218,19 +211,6 @@ fun HomeScreen(vm: CarLinkViewModel, navigate: (Route) -> Unit) {
     val usual by vm.usual.collectAsStateWithLifecycle()
     val stereo by vm.stereoBluetooth.collectAsStateWithLifecycle()
     val fixProblem = rememberProblemFix(vm)
-    val reportProblem = com.carlink.app.ui.diagnostics.rememberReportProblem(vm)
-    // A failure gets its report ready at once, so the driver only scans the code on Home.
-    val reportContext = androidx.compose.ui.platform.LocalContext.current
-    var failureReport by remember { mutableStateOf<com.carlink.app.diagnostics.GitHubIssueReport.Report?>(null) }
-    LaunchedEffect(home.link.stage, home.link.problem, home.link.detail) {
-        failureReport = if (home.link.stage != com.carlink.core.core.LinkStage.FAILED) null
-        else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            runCatching {
-                com.carlink.app.diagnostics.IssueReporter.build(reportContext, com.carlink.app.diagnostics.IssueReporter.Inputs(
-                    vm.lastSessions(), vm.health.value, vm.carBrandName(), vm.savedSecrets(), vm.reportSettings()))
-            }.getOrNull()
-        }
-    }
     var choosingBluetooth by remember { mutableStateOf(false) }
     val moduleDetected by rememberUpdatedState(stereo?.classification?.blocksWireless == true)
     val actions = remember(vm) {
@@ -254,14 +234,12 @@ fun HomeScreen(vm: CarLinkViewModel, navigate: (Route) -> Unit) {
             override fun setConnectionMethod(method: ConnectionMethod) = vm.updateSettings { it.copy(connectionMethod = method) }
             override fun fix(problem: LinkProblem) = fixProblem(problem)
             override fun navigate(route: Route) = navigate(route)
-            override fun reportProblem() = reportProblem()
             override fun turnOnDirectVideo() = vm.turnOnDirectVideo()
             override fun startSelf() = vm.startSelf()
         }
     }
     HomeContent(HomeUi(home, connection, network, permissionsNeeded, usual,
-        stereo?.classification?.let { com.carlink.core.connection.DeviceEnvironment.effective(connection.useAndroidBluetooth, it) },
-        failureReport), actions)
+        stereo?.classification?.let { com.carlink.core.connection.DeviceEnvironment.effective(connection.useAndroidBluetooth, it) }), actions)
     // A second USB phone: the floating overlay asks over any screen; without the overlay
     // permission Home asks itself.
     val pendingSwitch by vm.pendingSwitch.collectAsStateWithLifecycle()
@@ -275,48 +253,6 @@ fun HomeScreen(vm: CarLinkViewModel, navigate: (Route) -> Unit) {
     pendingChoice?.let { phones -> ChoosePhoneDialog(phones, onPick = vm::choosePhone, onDismiss = vm::dismissChoice) }
     if (choosingBluetooth) BluetoothSheet(connection.useAndroidBluetooth, onPick = vm::setUseAndroidBluetooth,
         onSettings = vm::openBluetoothSettings, onDismiss = { choosingBluetooth = false })
-}
-
-/** The failure report's QR code, as large as the screen allows. */
-@Composable
-private fun ReportQrDialog(report: com.carlink.app.diagnostics.GitHubIssueReport.Report, onDismiss: () -> Unit) {
-    // The link opens the issue page; the text code carries the whole report and log to copy, since
-    // the GitHub app keeps only a link's title.
-    var asText by rememberSaveable { mutableStateOf(false) }
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.carlink_report_qr_title)) },
-        text = {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().weight(1f, fill = false),
-                    contentAlignment = Alignment.Center) {
-                    // As large as the dialog allows: a larger code carries more of the report at the same module size.
-                    val size = minOf(maxWidth, maxHeight, 520.dp)
-                    val shown = if (asText) report.qrText else report.qrUrlFor(size.value)
-                    com.carlink.app.ui.components.QrCode(shown, size, stringResource(R.string.carlink_report_qr_a11y),
-                        Modifier.clickable(onClick = onDismiss))
-                }
-                Spacer(Modifier.height(12.dp))
-                Text(stringResource(R.string.carlink_report_qr_log), style = MaterialTheme.typography.bodyMedium)
-            }
-        },
-        dismissButton = {
-            GlassButton(stringResource(if (asText) R.string.carlink_report_qr_simple else R.string.carlink_report_qr_with_log),
-                { asText = !asText })
-        },
-        confirmButton = {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                IonButton(stringResource(R.string.carlink_diag_log_share),
-                    { scope.launch { com.carlink.app.ui.diagnostics.shareConnectionLog(context) } }, icon = R.drawable.carlink_ic_ios_share)
-                GlassButton(stringResource(R.string.carlink_home_cable_ok), onDismiss)
-            }
-        },
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
-        modifier = Modifier.padding(24.dp).widthIn(max = 600.dp),
-    )
 }
 
 /** An iPhone and an Android phone could both connect: the driver picks, CarLink does not guess. */
@@ -787,20 +723,6 @@ private fun ColumnScope.HeroCopy(mode: HomeMode, ui: HomeUi, actions: HomeAction
             }
             HomeMode.FAILED -> {
                 FailureActions(link, ui.network, actions, repairPhone = failedPhone(ui).takeIf { offersRepair(link) })
-                // The log and the error go straight into a GitHub issue (no copying from the stereo).
-                TertiaryButton(stringResource(R.string.carlink_report_action), actions::reportProblem, icon = R.drawable.carlink_ic_bug_report)
-                // Nothing to tap on the stereo: the report is already a QR code for the driver's phone.
-                ui.report?.let { report ->
-                    // A tap shows the code full size: easier for a phone camera from the passenger seat.
-                    var expanded by rememberSaveable { mutableStateOf(false) }
-                    if (expanded) ReportQrDialog(report) { expanded = false }
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier.clickable(onClickLabel = stringResource(R.string.carlink_home_report_expand)) { expanded = true }) {
-                        com.carlink.app.ui.components.QrCode(report.quickUrl, if (car) 132.dp else 112.dp, stringResource(R.string.carlink_report_qr_a11y))
-                        Text(stringResource(R.string.carlink_home_report_scan), style = MaterialTheme.typography.bodyMedium,
-                            color = colors.onSurfaceTertiary, modifier = Modifier.widthIn(max = 220.dp))
-                    }
-                }
             }
         }
     }

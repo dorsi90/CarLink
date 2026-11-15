@@ -100,6 +100,8 @@ class ReleaseParserTest {
         val list = "[" + listOf(release("1.0.16"), release("1.0.17", prerelease = true), release("1.0.18", draft = true),
             fixture("release_no_apk.json").replace("1.1.0", "1.0.19")).joinToString(",") + "]"
         assertEquals(AppVersion(1, 0, 17), versionOf(ReleaseParser.newest(list)))
+        assertEquals(AppVersion(1, 0, 17), ReleaseParser.newestBetaVersion(list))
+        assertNull(ReleaseParser.newestBetaVersion("[${release("1.0.16")}]"))
         // A stable release newer than every pre-release is still offered.
         assertEquals(AppVersion(1, 1, 0), versionOf(ReleaseParser.newest("[${release("1.0.17", prerelease = true)},${release("1.1.0")}]")))
         assertTrue(ReleaseParser.newest("[]") is ParsedRelease.Unusable)
@@ -115,6 +117,7 @@ class ReleaseParserTest {
         var beta = true
         val source = GitHubReleaseSource(FakeHttp(HttpText(200, list), ReleaseRepo.LIST_URL), AppVersion(1, 0, 16)) { beta }
         assertEquals(AppVersion(1, 0, 17), (source.latest() as CheckOutcome.Newer).release.version)
+        assertEquals(AppVersion(1, 0, 17), source.latestBetaVersion)
         assertEquals(CheckOutcome.UpToDate,
             GitHubReleaseSource(FakeHttp(HttpText(200, list), ReleaseRepo.LIST_URL), AppVersion(1, 0, 17)) { true }.latest())
         beta = false

@@ -57,7 +57,7 @@ class UiPreferences(context: Context) : UpdatePrefs {
         get() = prefs.getLong(KEY_LAST_UPDATE_CHECK, 0L)
         set(value) = prefs.edit().putLong(KEY_LAST_UPDATE_CHECK, value).apply()
 
-    /** Settings › About › "Get test versions": offer GitHub pre-releases too. */
+    /** Settings › About › "Include Beta versions": offer GitHub pre-releases too. */
     override var testVersions: Boolean
         get() = prefs.getBoolean(KEY_TEST_VERSIONS, false)
         set(value) = prefs.edit().putBoolean(KEY_TEST_VERSIONS, value).apply()

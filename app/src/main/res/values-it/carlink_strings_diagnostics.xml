@@ -119,7 +119,7 @@
     <string name="carlink_diag_log_filter_all">Tutto</string>
     <string name="carlink_diag_log_share">Condividi registro</string>
     <string name="carlink_diag_log_copy">Copia registro completo</string>
-    <string name="carlink_diag_log_copied">Registro completo copiato. Incollalo nella segnalazione GitHub.</string>
+    <string name="carlink_diag_log_copied">Registro completo copiato.</string>
     <string name="carlink_diag_log_share_subject">Registro connessione CarLink</string>
     <string name="carlink_diag_log_share_chooser">Condividi il registro connessione</string>
     <string name="carlink_diag_log_loading">Lettura registri…</string>
@@ -127,33 +127,6 @@
     <string name="carlink_diag_log_empty_filtered">Nessuna attività da %1$s</string>
     <string name="carlink_diag_log_empty_body">Le righe appaiono quando si collega un telefono o CarLink avvia CarPlay o Android Auto.</string>
     <string name="carlink_diag_log_report_header">CarLink %1$s (%2$d) · DiPlay %3$s · DiAuto %4$s · %5$s %6$s · Android %7$s</string>
-    <string name="carlink_report_action">Segnala su GitHub</string>
-    <string name="carlink_report_title">Segnala un problema su GitHub</string>
-    <string name="carlink_report_intro">CarLink apre una nuova segnalazione GitHub con questi dati. Controllala nel browser e poi inviala.</string>
-    <string name="carlink_report_preparing">Preparazione segnalazione…</string>
-    <string name="carlink_report_included">Dati inclusi</string>
-    <string name="carlink_report_field_title">Titolo</string>
-    <string name="carlink_report_field_version">Versione CarLink</string>
-    <string name="carlink_report_field_screen">Questo schermo</string>
-    <string name="carlink_report_field_phone">Telefono</string>
-    <string name="carlink_report_field_projection">CarPlay o Android Auto</string>
-    <string name="carlink_report_field_connection">Connessione</string>
-    <string name="carlink_report_field_car_brand">Marca dell’auto</string>
-    <string name="carlink_report_field_what_happened">Cosa è successo</string>
-    <plurals name="carlink_report_log_lines">
-        <item quantity="one">Registro connessione: %1$d riga</item>
-        <item quantity="other">Registro connessione: %1$d righe</item>
-    </plurals>
-    <plurals name="carlink_report_log_more">
-        <item quantity="one">%1$d altra riga è disponibile solo in Condividi registro.</item>
-        <item quantity="other">%1$d altre righe sono disponibili solo in Condividi registro.</item>
-    </plurals>
-    <string name="carlink_report_public">La segnalazione è pubblica e leggibile da chiunque. Indirizzi e password vengono rimossi.</string>
-    <string name="carlink_report_sign_in">Il browser deve avere l’accesso a GitHub. Accedi una volta per mantenere la sessione.</string>
-    <string name="carlink_report_full_log">La segnalazione contiene un breve estratto. Tocca Copia registro completo e incollalo nella segnalazione oppure allega il file di Condividi registro.</string>
-    <string name="carlink_report_open">Apri GitHub</string>
-    <string name="carlink_report_cancel">Annulla</string>
-    <string name="carlink_report_qr_title">Segnala dal telefono</string>
     <string name="carlink_diag_hotspot_ok">Non collegato all’hotspot di un telefono</string>
     <string name="carlink_diag_hotspot_on_phone">Questo schermo usa l’hotspot di un telefono</string>
     <string name="carlink_diag_hotspot_body">Il Wi-Fi è collegato a %1$s. CarPlay e Android Auto wireless spengono quell’hotspot e possono causare un ciclo di disconnessioni. Dimentica qui quella rete oppure usa il Wi-Fi dell’auto.</string>
@@ -171,14 +144,6 @@
     <string name="carlink_diag_competing_ok">Nessun’altra app di proiezione</string>
     <string name="carlink_diag_competing_found">Altra app di proiezione installata</string>
     <string name="carlink_diag_competing_body">%1$s potrebbe occupare Bluetooth, USB o Wi-Fi Direct prima di CarLink. Se CarLink non si connette, disattivala o arrestala forzatamente.</string>
-    <string name="carlink_home_report_expand">Ingrandisci il codice</string>
-    <string name="carlink_report_qr_with_log">Dettagli come testo</string>
-    <string name="carlink_report_qr_simple">Link alla pagina di segnalazione</string>
-    <string name="carlink_home_report_scan">Scansiona con il telefono per segnalare il problema. I dettagli sono già compilati.</string>
-    <string name="carlink_report_qr_body">Questo schermo non ha un browser. Scansiona il codice con il telefono per aprire la segnalazione GitHub con versione, dispositivo ed errore già compilati.</string>
-    <string name="carlink_report_qr_log">Aggiungi il registro. La maggior parte dei problemi richiede questi dati. Dopo l’invio, tocca Condividi registro, manda il file al telefono e allegalo alla segnalazione.</string>
-    <string name="carlink_report_qr_a11y">Codice QR per aprire la segnalazione su GitHub</string>
-    <string name="carlink_report_done">Fine</string>
     <string name="carlink_about_title">Informazioni</string>
     <string name="carlink_about_tagline">CarPlay e Android Auto in un’unica app.</string>
     <string name="carlink_about_version_tag">Versione %1$s</string>
@@ -195,7 +160,7 @@
     <string name="carlink_about_licenses">Licenze open source</string>
     <string name="carlink_about_licenses_body">CarLink è software libero con licenza GNU AGPL v3.</string>
     <string name="carlink_about_credits">Crediti</string>
-    <string name="carlink_about_credits_body">DiPlay, DiAuto, Open Headunit, headunit e altri</string>
+    <string name="carlink_about_credits_body">Tronica, DiPlay, DiAuto, Open Headunit e altri</string>
     <string name="carlink_about_source">Codice sorgente</string>
     <string name="carlink_about_source_body">Scansiona con il telefono per ottenere il codice dei due motori.</string>
     <string name="carlink_about_qr_carplay">Motore CarPlay (DiPlay)</string>
@@ -238,6 +203,8 @@
     <string name="carlink_about_lic_apache">Material Symbols, AndroidX, Jetpack Compose, Material Components, Kotlin, Conscrypt, ZXing, JmDNS, DexMaker, Shizuku API e libsu.</string>
     <string name="carlink_about_lic_others">Ogni libreria conserva le proprie note originali. L’elenco completo delle dipendenze è nei file di build dei sorgenti.</string>
     <string name="carlink_about_credit_diplay">Motore CarPlay di shihabal3amri, basato su xcertplay di shilapi, che cita LIVI e Showcase per la ricerca sul protocollo.</string>
+    <string name="carlink_about_credit_tronica_name" translatable="false">Tronica</string>
+    <string name="carlink_about_credit_tronica">Ottimizzazioni e stabilità del sistema.</string>
     <string name="carlink_about_credit_diauto">Motore Android Auto di shihabal3amri. Fork indipendente di Open Headunit e dei suoi collaboratori.</string>
     <string name="carlink_about_credit_openheadunit_name" translatable="false">Open Headunit</string>
     <string name="carlink_about_credit_openheadunit">In precedenza Headunit Revived. © 2025 André Rinas e collaboratori.</string>
@@ -292,4 +259,10 @@
     <string name="carlink_diag_call_test_failed">Impossibile aprire il microfono.</string>
     <string name="carlink_diag_call_test_permission">CarLink richiede il permesso microfono. Vedi i controlli sopra.</string>
     <string name="carlink_diag_call_test_busy">Non disponibile durante una sessione. Il telefono sta usando il microfono.</string>
+    <string name="carlink_diag_clear_action">Pulisci dati</string>
+    <string name="carlink_diag_clear_title">Pulire i dati diagnostici?</string>
+    <string name="carlink_diag_clear_body">Eliminare registri di connessione, file temporanei ed esportazioni nella cache? Impostazioni e scelte dei telefoni restano salvate.</string>
+    <string name="carlink_diag_clear_cancel">Annulla</string>
+    <string name="carlink_diag_clear_done">Dati diagnostici eliminati</string>
+    <string name="carlink_diag_clear_failed">Impossibile eliminare i dati diagnostici</string>
 </resources>
