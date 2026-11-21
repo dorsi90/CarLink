@@ -4,6 +4,26 @@ CarLink's releases, newest first. Versions follow `major.minor.patch`; each one 
 [GitHub](https://github.com/dorsi90/CarLink/releases) with its APK. The text under each version
 is what the in-app update popup shows.
 
+## [Unreleased]
+
+- Diagnostics saves a separate wireless trace of Wi-Fi Direct, Bluetooth, and Android Auto stream loss.
+- Learn steering buttons also captures media keys such as Next.
+- Integrated changes from the original CarLink through `725b24e`.
+- Fixed: an iPhone with a custom Bluetooth name could be taken for an Android phone and get Android
+  Auto instead of CarPlay (#89, #90). CarLink now treats a phone as Android only when it offers
+  Android Auto's own Bluetooth service, and asks otherwise.
+- Fixed: wireless CarPlay could restart every 10 to 20 s during navigation, when the iPhone sent a
+  burst of route updates at once (upstream DiPlay fix).
+- Fixed: a late close from a replaced CarPlay video stream no longer ends the running session
+  (thanks @buckydajunior).
+- New: CarPlay's Same Wi-Fi can reach the router over a wired network (a USB Ethernet adapter) instead
+  of this screen's Wi-Fi (#87). Settings › Connection, with Same Wi-Fi chosen and Show advanced on:
+  Over a wired network (Ethernet). The iPhone still joins the Wi-Fi.
+- Fixed: wireless CarPlay music no longer gets extra silence after a Wi-Fi hiccup that already
+  stalled it; lost music is filled in only while the sound is still playing.
+- Fixed: wireless CarPlay over some car hotspots timed out on every attempt because the iPhone
+  chose an address the car could not answer; CarLink now offers the hotspot's IPv4 address instead.
+
 ## [1.0.21] - 2026-11-15
 
 - A manual update check now holds new automatic CarPlay and Android Auto connections until the update flow is closed, so a phone cannot take the screen away during installation. A projection already running is left in place.
@@ -15,6 +35,35 @@ is what the in-app update popup shows.
 - About credits Tronica for system optimization and stability.
 - The optional update channel is named “Include Beta versions” and shows the latest Beta found during a manual check.
 - The update source is pinned to dorsi90/CarLink. Update checks remain manual.
+
+## Upstream 1.0.17 changes - 2026-11-18
+
+- New: Connection method › Head unit server, a backup for wireless Android Auto when Bluetooth or
+  Wi-Fi Direct fails (#70). This screen joins the phone's hotspot; turn on "Start head unit server"
+  in Android Auto's developer settings first (again after every phone restart). If the server gets
+  stuck, Home says how to restart it.
+- New: music turns down while a CarPlay direction speaks, CarPlay's own music and other apps on the
+  screen alike (#83). Settings › Sound & voice › Lower music during directions, on by default.
+- New: Interface size › Extra large, and all sizes are bigger: the old Small was too small to use
+  (#83). On a phone or tablet held upright, Android Auto stops at the largest size that keeps its
+  full layout, and the floating switcher says so.
+- New: Ford in the car brand list (#33).
+- Better: with Picture on Automatic, CarPlay uses HEVC (sharper at the same data rate) where the
+  screen's decoder handles it, and falls back to H.264 on a screen where HEVC shows no picture.
+- Fixed: Android Auto on a phone or tablet held upright: the map could be tapped but not dragged at
+  the larger sizes.
+- Fixed: a phone or tablet set to the BYD brand kept Android Auto's music on the phone.
+- Fixed: a wired Android Auto phone whose USB link blinked ended in "unplug and plug in again";
+  CarLink now restarts the link itself. Changing the size no longer reconnects after such a blink.
+- Fixed: wireless was refused on a stereo whose Bluetooth module started after CarLink, until
+  CarLink was restarted (thanks @pphan93). With only iPhones known, CarPlay no longer waits for
+  Android Auto's engine to warm up (thanks @pphan93).
+- Fixed: wireless Android Auto stopped listening for the phone after a Bluetooth error.
+- Fixed: a stereo's wake signal no longer covers a running CarPlay or Android Auto picture with
+  Home; Autochips quick-boot stereos start CarLink on wake; the Android Auto exit menu no longer
+  crashes when the session ends (thanks @0nezar0, #84).
+- Security: the CarPlay engine is hardened against malformed data from the phone (upstream DiPlay
+  fixes), and Android Auto's message parser is updated (CVE-2024-7254, thanks @0nezar0).
 
 ## [1.0.16] - 2026-11-12
 

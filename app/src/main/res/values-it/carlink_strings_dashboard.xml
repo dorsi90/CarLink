@@ -76,6 +76,7 @@
     <string name="carlink_home_bt_chip_unsupported">Non disponibile</string>
     <string name="carlink_home_net_same_wifi">Stessa rete Wi-Fi · più veloce</string>
     <string name="carlink_home_net_same_wifi_named">%1$s · più veloce</string>
+    <string name="carlink_home_net_server">Server dell’unità principale</string>
     <string name="carlink_home_net_hotspot">Hotspot dell’auto</string>
     <string name="carlink_home_net_direct">Wi-Fi Direct</string>
     <string name="carlink_home_network_sheet_title">Tipo di connessione</string>
@@ -96,6 +97,8 @@
     <string name="carlink_home_switch_body">%1$s si interromperà.</string>
     <string name="carlink_home_switch_action">Cambia</string>
     <string name="carlink_home_path_same_wifi">la tua rete Wi-Fi</string>
+    <string name="carlink_home_path_server">il server dell’unità principale</string>
+    <string name="carlink_home_server_waiting">Ricerca del server dell’unità principale di %1$s. Lascia l’autoradio collegata all’hotspot del telefono. Sul telefono apri le impostazioni di Android Auto, tocca Versione fino a sbloccare le impostazioni sviluppatore, poi scegli Avvia server dell’unità principale dal menu. Il server si spegne quando riavvii il telefono.</string>
     <string name="carlink_home_path_hotspot">l’hotspot dell’auto</string>
     <string name="carlink_home_path_direct">Wi-Fi Direct</string>
     <string name="carlink_home_path_usb">USB</string>
@@ -202,6 +205,8 @@
     <string name="carlink_home_aa_on_screen">Esegui Android Auto su questo schermo</string>
     <string name="carlink_home_open_aa_settings">Apri impostazioni Android Auto</string>
     <string name="carlink_home_error_hu_server_title">Avvia il server dell’unità principale Android Auto</string>
+    <string name="carlink_home_error_hu_server_stuck_title">Riavvia il server dell’unità principale di Android Auto</string>
+    <string name="carlink_home_error_hu_server_stuck_body">Il server dell’unità principale di Android Auto ha accettato la connessione senza rispondere. È bloccato su una connessione precedente, quindi CarLink ha interrotto i tentativi.\n1. Tocca Apri impostazioni Android Auto.\n2. Dal menu ⋮ in alto a destra scegli Arresta server dell’unità principale, poi Avvia server dell’unità principale.\n3. Torna qui: CarLink riprova da solo.</string>
     <string name="carlink_home_error_hu_server_body">Android Auto su questo schermo richiede il suo server dell’unità principale, attualmente disattivato.\n1. Tocca Apri impostazioni Android Auto.\n2. Scorri fino a Versione, toccala 10 volte e abilita le impostazioni sviluppatore.\n3. Apri il menu ⋮ in alto a destra e avvia il server dell’unità principale.\n4. Torna qui. CarLink riprova da solo.</string>
     <string name="carlink_home_fail_step_bluetooth">Bluetooth</string>
     <string name="carlink_home_fail_step_cable">Cavo</string>

@@ -172,10 +172,21 @@ class SessionManager(
          */
         fun wirelessUnavailable(engine: Engine): Boolean = false
 
+        /**
+         * The stereo-Bluetooth probe may still change its answer (taken before the module started):
+         * take it again until it is final or wireless becomes available for [engine], then call
+         * [changed] on any thread. No-op when the probe is final.
+         */
+        fun recheckStereo(engine: Engine, changed: () -> Unit) {}
+
         /** Problems that prevent [request] on [path] (pre-flight; does not open anything). */
         fun preflight(request: SessionRequest, path: WirelessPath?): List<Problem>
         /** Wireless paths to try for [request], in order (see [WirelessPolicy]). */
         fun wirelessPaths(request: SessionRequest): List<WirelessPath>
+        /** A CarPlay attempt that never showed a picture is given up in the picture step ([CarPlayHevcMemory]). */
+        fun carPlayPictureNeverCame() {}
+        /** A CarPlay attempt showed its first picture ([CarPlayHevcMemory]). */
+        fun carPlayPictureCame() {}
         /** Remembers that [path] connected for [phoneAddress]. */
         fun rememberWorkingPath(engine: Engine, phoneAddress: String, path: WirelessPath)
         /**
@@ -341,6 +352,9 @@ class SessionManager(
                 main.post {
                     if (projecting) {
                         note("kept a running ${adapter.engine} session after a restart of this process")
+                        stopping--; drainAfterStop()
+                    } else if (!adapter.hasSession()) {
+                        // Only the engine's process was alive (e.g. prewarmed): nothing to stop.
                         stopping--; drainAfterStop()
                     } else {
                         note("stopping an orphaned ${adapter.engine} session")
@@ -636,6 +650,14 @@ class SessionManager(
         retry()
     }
 
+    /** The stereo-Bluetooth probe changed: a start blocked on the external module starts once wireless is available. */
+    fun onStereoProbe() {
+        val s = _state.value as? SessionState.Blocked ?: return
+        if (Problem.EXTERNAL_BLUETOOTH !in s.problems || environment.wirelessUnavailable(s.request.engine)) return
+        note("stereo Bluetooth probe changed; starting the blocked request again")
+        start(s.request)
+    }
+
     /** The driver cancelled or disconnected: stop, and pause automatic starts until they connect. */
     fun disconnect() {
         note("driver disconnect")
@@ -685,6 +707,10 @@ class SessionManager(
         if (request.transport == Transport.WIRELESS && !request.selfMode && environment.wirelessUnavailable(request.engine)) {
             note("${request.engine} blocked: wireless is not available on this stereo (external Bluetooth module)")
             _state.value = SessionState.Blocked(request, listOf(Problem.EXTERNAL_BLUETOOTH))
+            // A probe taken while the car woke said "external module"; the next one, a second later,
+            // did not, and the start stayed blocked for 20 min (a contributor's log, 2026-11-15).
+            val blockedToken = token
+            environment.recheckStereo(request.engine) { main.post { if (blockedToken == token) onStereoProbe() } }
             return
         }
         val paths = if (request.transport == Transport.WIRELESS && !request.selfMode) {
@@ -722,7 +748,7 @@ class SessionManager(
         val path = paths[index]
         val problems = if (request.selfMode) emptyList() else environment.preflight(request, path)
         if (problems.isNotEmpty()) {
-            note("${request.engine} blocked on ${path ?: "USB"}: $problems")
+            note("${request.engine} blocked on ${where(path, request.selfMode)}: $problems")
             _state.value = SessionState.Blocked(request, problems)
             // The hotspot was the only thing missing: switch it on and start again (once per start).
             if (problems == listOf(Problem.CAR_HOTSPOT_OFF) && hotspotTriedFor !== request) {
@@ -755,7 +781,7 @@ class SessionManager(
                     if (sessionToken != token) return@post
                     val a = Attempt(request, plan, paths, index, ++nextAttemptId, clock())
                     attempt = a
-                    note("${plan.engine} starting on ${path ?: "USB"} (attempt ${plan.attempt})")
+                    note("${plan.engine} starting on ${where(path, plan.selfMode)} (attempt ${plan.attempt})")
                     adapters.getValue(plan.engine).start(plan) { event -> main.post { onEvent(a, event) } }
                     armWatchdog()
                 }
@@ -797,12 +823,13 @@ class SessionManager(
                 val took = now - a.startedAt
                 if (!a.connectedOnce) {
                     a.connectedOnce = true
+                    if (plan.engine == Engine.CARPLAY) environment.carPlayPictureCame()
                     profiles.recordStage(request, plan.path, a.stage, now - a.stageSince)
                     profiles.recordSuccess(request, plan.path, took)
                 }
                 everConnected = true
                 if (connectedSince == null) connectedSince = now
-                note("${plan.engine} connected on ${plan.path ?: "USB"} in $took ms")
+                note("${plan.engine} connected on ${where(plan.path, plan.selfMode)} in $took ms")
                 if (plan.path != null && request.phoneAddress != null) {
                     environment.rememberWorkingPath(plan.engine, request.phoneAddress, plan.path)
                 }
@@ -817,6 +844,9 @@ class SessionManager(
             is AdapterEvent.Stalled -> {
                 val now = clock()
                 note("${plan.engine} stuck at ${a.stage} after ${now - a.stageSince} ms: ${event.detail}")
+                noPicture(a)
+                // A restart would drop the head unit server's only connection (it stays deaf after).
+                if (plan.path == WirelessPath.HEADUNIT_SERVER) return
                 if (quickRetries < MAX_QUICK_RETRIES) {
                     quickRetries++
                     profiles.recordFailure(request, plan.path, event.reason.name, a.stage, event.detail)
@@ -828,7 +858,7 @@ class SessionManager(
                 }
             }
             is AdapterEvent.Restart -> {
-                note("${plan.engine} restarting on ${plan.path ?: "USB"}: ${event.detail}")
+                note("${plan.engine} restarting on ${where(plan.path, plan.selfMode)}: ${event.detail}")
                 // The session ran, so its Wi-Fi Direct group works: the restart reads it instead of making one.
                 replaceAttempt(a, a.index, SessionState.Phase.Starting, notice = null, networkSuspect = false)
             }
@@ -978,15 +1008,19 @@ class SessionManager(
         // Self Mode: a phase deadline only says it is slow, it never tears down (open-headunit
         // SelfLaunchTimeoutPolicy: a link dropped before the version exchange leaves Android Auto's
         // head unit server deaf until restarted by hand). The whole-attempt backstop still gives up.
-        if (request.selfMode && stage != null) return note("stall: Android Auto on this screen, ${StallPlaybook.phaseName(stage).lowercase()} has taken $waited ms; still waiting")
+        // The Head unit server path (#70) dials the same server, with the same weakness.
+        if ((request.selfMode || plan.path == WirelessPath.HEADUNIT_SERVER) && stage != null)
+            return note("stall: ${where(plan.path, request.selfMode)}, ${StallPlaybook.phaseName(stage).lowercase()} has taken $waited ms; still waiting")
         val key = a.index to stage
         val (action, used) = StallPlaybook.next(StallPlaybook.actions(plan.engine, plan.transport, stage),
             recoveries[key] ?: 0, a.index + 1 < a.paths.size)
         recoveries[key] = used
         val usual = profiles.usualMillis(request, plan.path, stage)
         val phaseName = StallPlaybook.phaseName(stage)
-        note("stall: ${plan.engine} ${phaseName.lowercase()} on ${plan.path ?: "USB"} has taken $waited ms " +
+        note("stall: ${plan.engine} ${phaseName.lowercase()} on ${where(plan.path, plan.selfMode)} has taken $waited ms " +
             "(deadline $deadline ms${usual?.let { ", usual $it ms" } ?: ""}); $action")
+        // Before the restart below writes the next attempt's settings.
+        if (action != RecoveryAction.NUDGE && action != RecoveryAction.RESWITCH_USB) noPicture(a)
         val kind = AttemptOutcome.stallKind(stage)
         val what = "$phaseName took ${waited / 1000} s"
         val message = "$what: ${StallPlaybook.actionText(action)}"
@@ -1022,6 +1056,13 @@ class SessionManager(
                 val (reason, detail) = StallPlaybook.failure(plan.engine, plan.transport, stage, waited)
                 failSession(a, reason, detail)
             }
+        }
+    }
+
+    /** [a] is given up stalled in CarPlay's picture step, never having shown a frame. */
+    private fun noPicture(a: Attempt) {
+        if (a.plan.engine == Engine.CARPLAY && a.stage == ProgressStage.STARTING_PROJECTION && !a.connectedOnce) {
+            environment.carPlayPictureNeverCame()
         }
     }
 
@@ -1200,6 +1241,10 @@ fun FailureReason.retryText(engine: Engine): String {
         FailureReason.BLOCKED -> "a permission or switch is missing"
         FailureReason.AUTHENTICATION -> "authentication failed"
         FailureReason.HEAD_UNIT_SERVER_OFF -> "Android Auto's head unit server is not running"
+        FailureReason.HEAD_UNIT_SERVER_STUCK -> "Android Auto's head unit server is stuck"
         FailureReason.ENGINE -> "the engine restarted"
     }
 }
+
+/** Where an attempt runs, for the log: the wireless path, "USB", or "SELF_MODE" (Android Auto on this screen; one word for report.py). */
+internal fun where(path: WirelessPath?, selfMode: Boolean): String = if (selfMode) "SELF_MODE" else path?.name ?: "USB"

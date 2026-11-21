@@ -48,6 +48,8 @@
     <string name="carlink_settings_method_detail">Come telefono e auto condividono il Wi-Fi</string>
     <string name="carlink_settings_method_auto">Automatico</string>
     <string name="carlink_settings_method_same_wifi">Stessa rete Wi-Fi</string>
+    <string name="carlink_settings_method_server">Server dell’unità principale</string>
+    <string name="carlink_settings_method_server_detail">Alternativa per Android Auto: l’autoradio si collega all’hotspot del telefono. Sul telefono scegli Avvia server dell’unità principale.</string>
     <string name="carlink_settings_method_hotspot">Hotspot dell’auto</string>
     <string name="carlink_settings_method_direct">Wi-Fi Direct</string>
     <string name="carlink_settings_method_auto_detail">Sceglie il collegamento migliore prima di ogni connessione.</string>
@@ -65,6 +67,8 @@
     <string name="carlink_settings_hotspot_not_applied">Salvati in CarLink. L’autoradio non permette di modificare l’hotspot. Imposta lo stesso nome e la stessa password anche nelle sue impostazioni.</string>
     <string name="carlink_settings_same_wifi">Stessa rete Wi-Fi</string>
     <string name="carlink_settings_same_wifi_detail">Il router a cui si collegano auto e iPhone</string>
+    <string name="carlink_settings_same_wifi_wired">Tramite rete cablata (Ethernet)</string>
+    <string name="carlink_settings_same_wifi_wired_detail">Solo CarPlay. L’autoradio si collega al router via cavo con un adattatore USB Ethernet. L’iPhone usa la rete Wi-Fi indicata sopra.</string>
     <string name="carlink_settings_same_wifi_sheet_body">L’auto deve essere già collegata a questa rete. CarLink chiede all’iPhone di collegarsi tramite Bluetooth.</string>
     <string name="carlink_settings_wifi_name">Nome rete</string>
     <string name="carlink_settings_wifi_password">Password</string>
@@ -101,6 +105,7 @@
     <string name="carlink_settings_size_small_detail">Più contenuti sullo schermo</string>
     <string name="carlink_settings_size_medium_detail">Consigliata</string>
     <string name="carlink_settings_size_large_detail">Più facile da leggere e toccare</string>
+    <string name="carlink_settings_size_extra_large_detail">Per schermi lontani dal conducente</string>
     <string name="carlink_settings_daynight">Giorno e notte</string>
     <string name="carlink_settings_daynight_detail">Quando mappe e schermate diventano scure</string>
     <string name="carlink_settings_daynight_auto">Automatico</string>
@@ -148,6 +153,8 @@
     <string name="carlink_settings_call_stream_media_detail">Per autoradio con chiamate troppo basse o mute. L’interlocutore potrebbe sentire eco. In tal caso, attiva la cancellazione eco in Mostra avanzate oppure torna a Telefonata.</string>
     <string name="carlink_settings_resume_music">Riprendi musica alla riconnessione</string>
     <string name="carlink_settings_resume_music_detail">Se la musica era in riproduzione alla disconnessione, riprendila quando il telefono torna</string>
+    <string name="carlink_settings_duck_directions">Abbassa la musica durante le indicazioni</string>
+    <string name="carlink_settings_duck_directions_detail">CarPlay abbassa il volume della musica quando il navigatore dà un’indicazione vocale</string>
     <string name="carlink_settings_group_microphone">Microfono</string>
     <string name="carlink_settings_mic_gain">Livello microfono</string>
     <string name="carlink_settings_mic_gain_detail">Volume della voce nelle chiamate e nell’assistente</string>

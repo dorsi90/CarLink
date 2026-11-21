@@ -76,7 +76,7 @@ private fun advancedOptionLabel(label: String): String {
         "Notification" -> R.string.carlink_advanced_option_3
         "System" -> R.string.carlink_advanced_option_4
         "Accessibility" -> R.string.carlink_advanced_option_5
-        "250 mm (largest)" -> R.string.carlink_advanced_option_6
+        "120 mm (largest)" -> R.string.carlink_advanced_option_6
         "400 mm (smallest)" -> R.string.carlink_advanced_option_7
         "Driver side" -> R.string.carlink_advanced_option_8
         "Bottom" -> R.string.carlink_advanced_option_9

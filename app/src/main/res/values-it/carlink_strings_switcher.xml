@@ -9,6 +9,7 @@
     <string name="carlink_switcher_switching">Cambio in corso…</string>
     <string name="carlink_switcher_home">Home di CarLink</string>
     <string name="carlink_switcher_size_reconnects">La modifica richiede una riconnessione di pochi secondi</string>
+    <string name="carlink_switcher_size_upright">In verticale, Android Auto si ferma a %1$s</string>
     <string name="carlink_switcher_next_connection">La sessione attuale mantiene la connessione.</string>
     <string name="carlink_switcher_close">Chiudi</string>
     <string name="carlink_switcher_back">Indietro</string>
