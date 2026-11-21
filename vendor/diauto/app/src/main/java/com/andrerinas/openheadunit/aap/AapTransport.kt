@@ -149,7 +149,7 @@ class AapTransport(
 
         if (ret < 0) {
             AppLog.i("Quitting because ret < 0 ($ret)")
-            this.quit(clean = (ret == -2))
+            this.quit(clean = (ret == -2), origin = "reader")
             return@Callback true
         }
 
@@ -497,12 +497,13 @@ class AapTransport(
             AapMessage(Channel.ID_CTR, Control.ControlMsgType.MESSAGE_BYEBYE_REQUEST_VALUE, byebye)
         send(msg)
         SystemClock.sleep(150)
-        quit(closeLink = true) // CarLink: USB too, its poll thread sat in a bulk read for the 1 s join
+        quit(closeLink = true, origin = "local-stop") // CarLink: close the link before joining the reader
     }
 
-    internal fun quit(clean: Boolean = false, closeLink: Boolean = false) {
+    internal fun quit(clean: Boolean = false, closeLink: Boolean = false, origin: String = "engine") {
         val cb = onQuit ?: return
         onQuit = null
+        (connection as? SocketAccessoryConnection)?.endDropTrace("transport end origin=$origin clean=$clean userExit=$wasUserExit")
 
         AppLog.i("AapTransport quitting (clean=$clean)")
         cb.invoke(clean)
@@ -603,6 +604,9 @@ class AapTransport(
      */
     internal fun startReading() {
         AppLog.i("Start Aap transport read loop")
+        (connection as? SocketAccessoryConnection)?.startDropTrace(
+            if (settings.wifiConnectionMode == 3) "native-${settings.nativeApTransport}" else "socket",
+        )
         aapRead = AapRead.Factory.create(
             connection!!,
             this,

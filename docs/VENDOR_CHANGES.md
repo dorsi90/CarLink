@@ -271,3 +271,19 @@ Real-device channel acceptance and reconnect timing remain unverified on the FYT
 |---|---|
 | `aap/AapReadSingleMessage.kt` | Report stream timeout stage and byte counts, without asserting Wi-Fi loss. Rate-limit local decrypt/handler stalls of 500 ms or more to one line per five seconds. Read timeout values and framing recovery are unchanged. |
 | `connection/CommManager.kt` (`noteSessionEnded`) | No rendered video does not establish missing incoming video or a radio fault; log the uncertainty and point to stream/decoder evidence. |
+
+## dorsi90 wireless drop trace
+
+| DiAuto file | Fork change |
+|---|---|
+| `connection/WirelessDropTrace.kt` | Observe protected system broadcasts during an Android Auto socket projection. Record Wi-Fi Direct group and client state, station Wi-Fi and Bluetooth changes, and screen on/off. Use boot time and a stream identifier to order events without retaining device addresses. |
+| `connection/SocketAccessoryConnection.kt` | Track the last incoming bytes and distinguish timeout, EOF, I/O error and a local socket close. Record partial byte counts and the exception type/errno when available. |
+| `aap/AapReadSingleMessage.kt` | Copy the read phase and rate-limited local processing stalls into the trace. |
+| `aap/AapTransport.kt`, `aap/AapControl.kt` | Scope observation to the projection and identify reader termination, a local stop, or a phone ByeBye. |
+| `utils/DiagnosticJournal.kt` | Write trace events off the producer thread to a separate rotating journal with one 128 KiB file and one backup. CarLink Diagnostics reads the trace independently of the ordinary engine log. |
+
+## dorsi90 media buttons in Learn
+
+| DiAuto file | Fork change |
+|---|---|
+| `HostIntegration.kt`, `aap/AapService.kt` | Offer media key events to CarLink's temporary steering-button learner before sending them to the phone. The callback is absent outside the learning window. |

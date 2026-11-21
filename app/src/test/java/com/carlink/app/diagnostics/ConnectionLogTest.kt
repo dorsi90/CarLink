@@ -110,6 +110,21 @@ class ConnectionLogTest {
         }
     }
 
+    @Test fun aDropTraceSurvivesRoutineAndroidAutoLogChurnInExports() {
+        val dir = File(context.filesDir, "diagnostics").apply { mkdirs() }
+        dir.resolve("wireless-trace.previous.log").writeText("1760000000000 [4] LinkTrace p2p peers=0\n")
+        dir.resolve("wireless-trace.log").writeText("1760000000001 [4] LinkTrace stream timeout stage=header\n")
+        dir.resolve("current.log").writeText((1..ConnectionLog.LINES_PER_SOURCE + 1).joinToString("\n") {
+            "${1760000001000L + it} [4] Routine projection log $it"
+        })
+
+        val text = ConnectionLog.export(context, "header").readText()
+        val peerLeft = text.indexOf("LinkTrace p2p peers=0")
+        val timeout = text.indexOf("LinkTrace stream timeout stage=header")
+        assertTrue(peerLeft >= 0 && timeout > peerLeft)
+        assertTrue(text.contains("Routine projection log ${ConnectionLog.LINES_PER_SOURCE + 1}"))
+    }
+
     @Test fun savedCarLinkLinesComeBackForReportsAfterARestart() {
         val e = ConnectionLog.parseSaved("1793734323164 [CarLink] start CARPLAY WIRELESS known=true #s1")!!
         org.junit.Assert.assertEquals(1793734323164L, e.timeMillis)

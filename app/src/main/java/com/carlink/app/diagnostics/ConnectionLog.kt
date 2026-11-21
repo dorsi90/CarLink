@@ -33,16 +33,21 @@ object ConnectionLog {
     fun diAutoFiles(context: Context): List<File> =
         File(context.filesDir, "diagnostics").let { listOf(File(it, "previous.log"), File(it, "current.log")) }
 
+    private fun wirelessTraceFiles(context: Context): List<File> =
+        File(context.filesDir, "diagnostics").let { listOf(File(it, "wireless-trace.previous.log"), File(it, "wireless-trace.log")) }
+
     fun diPlayFiles(context: Context): List<File> =
         File(context.filesDir, "logs").let { listOf(File(it, "previous.log"), File(it, "diplay.log")) }
 
     /** A cheap fingerprint of the engine log files, to skip re-reading when nothing changed. */
     fun stamp(context: Context): Long =
-        (diAutoFiles(context) + diPlayFiles(context)).fold(17L) { acc, f -> acc * 31 + f.length() * 7 + f.lastModified() }
+        (diAutoFiles(context) + wirelessTraceFiles(context) + diPlayFiles(context))
+            .fold(17L) { acc, f -> acc * 31 + f.length() * 7 + f.lastModified() }
 
-    /** Each engine's recent lines, oldest first: DiAuto, then DiPlay. */
+    /** Oldest first in each journal. The wireless trace has its own line budget. */
     fun readEngines(context: Context): List<List<LogLine>> = listOf(
         parseDiAuto(diAutoFiles(context).flatMap { tail(it) }).takeLast(LINES_PER_SOURCE),
+        parseDiAuto(wirelessTraceFiles(context).flatMap { tail(it) }).takeLast(LINES_PER_SOURCE),
         diPlayFiles(context).flatMap { file -> parseDiPlay(tail(file), file.lastModified()) }.takeLast(LINES_PER_SOURCE),
     )
 

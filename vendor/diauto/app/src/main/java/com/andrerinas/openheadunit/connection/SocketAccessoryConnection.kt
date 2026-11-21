@@ -18,6 +18,7 @@ class SocketAccessoryConnection(private val ip: String, private val port: Int, p
     private var output: OutputStream? = null
     private var input: DataInputStream? = null
     private var transport: Socket
+    @Volatile private var dropTrace: WirelessDropTrace? = null // CarLink, projection only
     // Only true for genuine Nearby tunnels, where the handshake's AA-16.4+ settle delay
     // and stale-byte drain must be skipped because every byte from the start matters.
     // Regular WirelessServer-accepted sockets (Hotspot/WiFi Direct/Headunit Server) and
@@ -54,6 +55,7 @@ class SocketAccessoryConnection(private val ip: String, private val port: Int, p
             out.flush()
             length
         } catch (e: IOException) {
+            traceFailure("write-io-error", 0, length, e)
             AppLog.e(e)
             -1
         }
@@ -69,18 +71,47 @@ class SocketAccessoryConnection(private val ip: String, private val port: Int, p
             if (readFully) {
                 while (bytesRead < length) {
                     val count = inp.read(buf, bytesRead, length - bytesRead)
-                    if (count < 0) return -1
+                    if (count < 0) {
+                        traceFailure("read-eof", bytesRead, length)
+                        return -1
+                    }
+                    if (count > 0) dropTrace?.received()
                     bytesRead += count
                 }
                 bytesRead
             } else {
-                inp.read(buf, 0, length)
+                inp.read(buf, 0, length).also { count ->
+                    if (count > 0) dropTrace?.received()
+                    else if (count < 0) traceFailure("read-eof", 0, length)
+                }
             }
         } catch (e: SocketTimeoutException) {
+            traceFailure("read-timeout", bytesRead, length)
             bytesRead
         } catch (e: IOException) {
+            traceFailure("read-io-error", bytesRead, length, e)
             -1
         }
+    }
+
+    @Synchronized internal fun startDropTrace(route: String) {
+        if (dropTrace == null && !transport.isClosed) dropTrace = WirelessDropTrace(context.applicationContext, route)
+    }
+
+    internal fun noteDropTrace(detail: String) { dropTrace?.record(detail) }
+
+    @Synchronized internal fun endDropTrace(detail: String) {
+        val trace = dropTrace ?: return
+        dropTrace = null
+        trace.record(detail)
+        trace.close()
+    }
+
+    private fun traceFailure(kind: String, count: Int, expected: Int, error: IOException? = null) {
+        val trace = dropTrace ?: return
+        val errno = (error?.cause as? android.system.ErrnoException)?.errno
+        trace.record("socket $kind bytes=$count/$expected closedLocally=${transport.isClosed} " +
+            "error=${error?.javaClass?.simpleName} errno=$errno")
     }
 
     override val isConnected: Boolean
@@ -211,6 +242,7 @@ class SocketAccessoryConnection(private val ip: String, private val port: Int, p
     }
 
     override fun disconnect() {
+        endDropTrace("socket local-close requested")
         if (transport.isConnected) {
             try {
                 transport.close()

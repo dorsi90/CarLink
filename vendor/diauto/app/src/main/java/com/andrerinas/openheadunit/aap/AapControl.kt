@@ -370,7 +370,7 @@ internal class AapControlService(
         aapTransport.send(msg)
         Utils.ms_sleep(500)
         AppLog.i("Calling aapTransport.quit(clean=true)")
-        aapTransport.quit(clean = true)
+        aapTransport.quit(clean = true, origin = "phone-byebye")
         return -1
     }
 
