@@ -4,11 +4,14 @@ CarLink's releases, newest first. Versions follow `major.minor.patch`; each one 
 [GitHub](https://github.com/dorsi90/CarLink/releases) with its APK. The text under each version
 is what the in-app update popup shows.
 
-## [Unreleased]
+## [1.0.22] - 2026-11-21
 
 - Diagnostics saves a separate wireless trace of Wi-Fi Direct, Bluetooth, and Android Auto stream loss.
 - Learn steering buttons also captures media keys such as Next.
 - Integrated changes from the original CarLink through `725b24e`.
+- Android Auto resumes listening after a Bluetooth error and restarts a stalled USB connection.
+- Interface size includes Extra large. Android Auto caps the automatic density to keep usable
+  controls on smaller screens.
 - Fixed: an iPhone with a custom Bluetooth name could be taken for an Android phone and get Android
   Auto instead of CarPlay (#89, #90). CarLink now treats a phone as Android only when it offers
   Android Auto's own Bluetooth service, and asks otherwise.

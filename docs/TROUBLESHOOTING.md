@@ -190,6 +190,13 @@ update Android Auto from the Play Store on the phone.
 
 **Android Auto shows no media controls, only a narrow left rail.** Android Auto draws that reduced layout when the screen gives it less than about 450 dp of height. With **Interface size** on Small, Medium or Large (or Advanced **Pixel density (DPI)** on Automatic), CarLink caps the DPI to keep the full layout. On a lower-resolution screen, Medium and Large may therefore look nearly identical. A DPI entered by hand bypasses this cap; choose a lower DPI if the media controls disappear. Changes made in Settings take effect on the next connection.
 
+**Open issue: Android Auto's left sidebar icons stay small.** On a 7-inch, 1280×720 stereo, the
+projected content grows with **Interface size** while the left sidebar icons stay small in the
+same position. The icons looked larger with the preinstalled CarLink 2. Capture the sidebar with
+each receiver on the same phone and compare the negotiated video size, margins and density.
+Check whether sending the physical density alongside the projection density, as CarLink 2 does,
+affects the sidebar.
+
 **Black screen after the reverse or 360 camera closes.** It should not happen: while the camera
 covers the projection, Android Auto and CarPlay keep their video decoders, and where the picture's
 surface does go away they ask the phone for a new picture on return (CarPlay shows the last one
