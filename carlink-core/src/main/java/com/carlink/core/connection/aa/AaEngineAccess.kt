@@ -100,6 +100,7 @@ internal class DiAutoEngineAccess(context: Context) : AaEngineAccess {
         val intent = Intent(app, AapService::class.java).apply {
             if (action != null) setAction(action)
             if (mac != null) putExtra(AapService.EXTRA_MAC, mac)
+            if (action == AapService.ACTION_NATIVE_AA_POKE) putExtra(AapService.EXTRA_USER_REQUESTED_POKE, false)
         }
         return runCatching { ContextCompat.startForegroundService(app, intent) }
             .onFailure { Log.w(TAG, "AapService $action refused: ${it.javaClass.simpleName}: ${it.message}") }

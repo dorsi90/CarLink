@@ -4,6 +4,11 @@ CarLink's releases, newest first. Versions follow `major.minor.patch`; each one 
 [GitHub](https://github.com/dorsi90/CarLink/releases) with its APK. The text under each version
 is what the in-app update popup shows.
 
+## [Unreleased]
+
+- Updated the Android Auto engine to DiAuto `63bc18f7a`, including first-connection margins,
+  recovery after returning to the projection, Bluetooth recovery and Wi-Fi Direct group handling.
+
 ## [1.0.22] - 2026-11-21
 
 - Diagnostics saves a separate wireless trace of Wi-Fi Direct, Bluetooth, and Android Auto stream loss.

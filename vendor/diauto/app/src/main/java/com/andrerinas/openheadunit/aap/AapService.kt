@@ -806,6 +806,9 @@ class AapService : Service(), UsbReceiver.Listener {
                 nativeAaHandshakeManager?.isHandoffSettling() == true
         }
         wifiDirectManager?.setNativeSessionConnectedProvider { commManager.isConnected }
+        wifiDirectManager?.setNativeCredentialsDeliveredProvider {
+            nativeAaHandshakeManager?.lastCredentialsDeliveredAtMs() ?: 0L
+        }
         wifiDirectManager?.setNativeGroupInvalidatedListener { nativeAaHandshakeManager?.invalidateCredentials() }
         softApCredentialsProvider?.setCredentialsListener { ssid, psk, ip, bssid ->
             onNativeCredentials(ssid, psk, ip, bssid)
@@ -2074,7 +2077,7 @@ class AapService : Service(), UsbReceiver.Listener {
                         nativeAaHandshakeManager?.start()
                     }
 
-                    nativeAaHandshakeManager?.manualPoke(mac)
+                    nativeAaHandshakeManager?.manualPoke(mac, intent.getBooleanExtra(EXTRA_USER_REQUESTED_POKE, true)) // CarLink
                 }
             }
             ACTION_BT_AUTO_START          -> {
@@ -3548,6 +3551,7 @@ class AapService : Service(), UsbReceiver.Listener {
         private const val HIBERNATE_WAKE_THRESHOLD_MS = 60_000L
 
         const val EXTRA_MAC = "extra_mac"
+        const val EXTRA_USER_REQUESTED_POKE = "extra_user_requested_poke" // CarLink
         const val EXTRA_ENDPOINT_ID = "extra_endpoint_id"
     }
 }
