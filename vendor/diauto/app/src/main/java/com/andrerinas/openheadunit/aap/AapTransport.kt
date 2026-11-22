@@ -108,6 +108,7 @@ class AapTransport(
     private val modeManager: UiModeManager =
         context.getSystemService(UI_MODE_SERVICE) as UiModeManager
     private var connection: AccessoryConnection? = null
+    @Volatile private var readingWireless = false // CarLink
     private var aapRead: AapRead? = null
     var isQuittingAllowed: Boolean = false
 
@@ -503,6 +504,7 @@ class AapTransport(
     internal fun quit(clean: Boolean = false, closeLink: Boolean = false, origin: String = "engine") {
         val cb = onQuit ?: return
         onQuit = null
+        readingWireless = false
         (connection as? SocketAccessoryConnection)?.endDropTrace("transport end origin=$origin clean=$clean userExit=$wasUserExit")
 
         AppLog.i("AapTransport quitting (clean=$clean)")
@@ -604,9 +606,8 @@ class AapTransport(
      */
     internal fun startReading() {
         AppLog.i("Start Aap transport read loop")
-        (connection as? SocketAccessoryConnection)?.startDropTrace(
-            if (settings.wifiConnectionMode == 3) "native-${settings.nativeApTransport}" else "socket",
-        )
+        readingWireless = connection is SocketAccessoryConnection
+        if (AppLog.capturesDiagnostics) refreshWirelessDiagnostics()
         aapRead = AapRead.Factory.create(
             connection!!,
             this,
@@ -619,6 +620,14 @@ class AapTransport(
             onAaPlaybackStatus
         )
         pollHandler?.sendEmptyMessage(MSG_POLL)
+    }
+
+    /** CarLink: update an active projection when the diagnostics switch changes. */
+    internal fun refreshWirelessDiagnostics() {
+        if (!readingWireless || onQuit == null) return
+        (connection as? SocketAccessoryConnection)?.refreshDropTrace(
+            if (settings.wifiConnectionMode == 3) "native-${settings.nativeApTransport}" else "socket",
+        )
     }
 
     private fun handshake(connection: AccessoryConnection): Boolean {

@@ -80,6 +80,8 @@ import com.carlink.app.diagnostics.CheckResult
 import com.carlink.app.diagnostics.CheckStatus
 import com.carlink.app.diagnostics.Checks
 import com.carlink.app.diagnostics.ConnectionLog
+import com.carlink.core.diagnostics.ConnectionLogCapture
+import com.carlink.app.ui.settings.SwitchRow
 import com.carlink.app.diagnostics.DiagnosticsCleanup
 import com.carlink.app.diagnostics.DecoderInfo
 import com.carlink.core.diagnostics.EventLog
@@ -128,6 +130,8 @@ internal data class DiagnosticsUi(
     val log: List<LogLine>?,
     /** Each known phone's connection record, most recently used first. */
     val health: List<com.carlink.core.connection.PhoneHealth> = emptyList(),
+    val captureEnabled: Boolean = false,
+    val capturePending: Boolean = false,
 )
 
 internal interface DiagnosticsActions {
@@ -136,6 +140,7 @@ internal interface DiagnosticsActions {
     fun shareLog() {}
     fun copyLog() {}
     fun clearLog() {}
+    fun setLogCapture(enabled: Boolean) {}
     fun back() {}
 }
 
@@ -171,7 +176,10 @@ fun DiagnosticsScreen(vm: CarLinkViewModel, onBack: () -> Unit, openSettings: (S
     val checks by produceState<List<CheckResult>?>(null, inputs, resumes) {
         value = withContext(Dispatchers.Default) { Checks.sorted(Checks.evaluate(context, inputs)) }
     }
-    val log = rememberConnectionLog()
+    val captureEnabled by ConnectionLogCapture.enabled.collectAsStateWithLifecycle()
+    var capturePending by remember { mutableStateOf(false) }
+    var logRevision by remember { mutableIntStateOf(0) }
+    val log = rememberConnectionLog(captureEnabled, logRevision)
 
     // A permission is asked for once from here; after that (or when Android stops showing the
     // prompt) Fix opens CarLink's app page, where it can always be granted.
@@ -190,6 +198,7 @@ fun DiagnosticsScreen(vm: CarLinkViewModel, onBack: () -> Unit, openSettings: (S
             confirmClear = false
             scope.launch {
                 val cleared = withContext(Dispatchers.IO) { runCatching { DiagnosticsCleanup.clear(context) }.isSuccess }
+                logRevision++
                 android.widget.Toast.makeText(context,
                     if (cleared) R.string.carlink_diag_clear_done else R.string.carlink_diag_clear_failed,
                     android.widget.Toast.LENGTH_SHORT).show()
@@ -236,10 +245,25 @@ fun DiagnosticsScreen(vm: CarLinkViewModel, onBack: () -> Unit, openSettings: (S
                 scope.launch { copyConnectionLog(context) }
             }
             override fun clearLog() { confirmClear = true }
+            override fun setLogCapture(enabled: Boolean) {
+                if (capturePending) return
+                capturePending = true
+                scope.launch {
+                    try {
+                        if (!ConnectionLogCapture.setEnabled(context, enabled)) {
+                            android.widget.Toast.makeText(context,
+                                R.string.carlink_diag_log_capture_failed, android.widget.Toast.LENGTH_SHORT).show()
+                        }
+                    } finally {
+                        capturePending = false
+                    }
+                }
+            }
             override fun back() = onBack()
         }
     }
-    DiagnosticsContent(DiagnosticsUi(home.link, home.connectedSince, attemptStartedAt, checks, log, health), actions)
+    DiagnosticsContent(DiagnosticsUi(home.link, home.connectedSince, attemptStartedAt, checks, log, health,
+        captureEnabled, capturePending), actions)
 }
 
 /**
@@ -247,12 +271,12 @@ fun DiagnosticsScreen(vm: CarLinkViewModel, onBack: () -> Unit, openSettings: (S
  * changed), merged with CarLink's live [EventLog]. Newest first.
  */
 @Composable
-private fun rememberConnectionLog(): List<LogLine>? {
+private fun rememberConnectionLog(captureEnabled: Boolean, revision: Int): List<LogLine>? {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current
     val events by EventLog.entries.collectAsStateWithLifecycle()
     var engines by remember { mutableStateOf<List<List<LogLine>>?>(null) }
-    LaunchedEffect(lifecycle) {
+    LaunchedEffect(lifecycle, captureEnabled, revision) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             var stamp: Long? = null
             while (true) {
@@ -261,6 +285,7 @@ private fun rememberConnectionLog(): List<LogLine>? {
                     engines = withContext(Dispatchers.IO) { ConnectionLog.readEngines(context) }
                     stamp = now
                 }
+                if (!captureEnabled) break
                 delay(2000)
             }
         }
@@ -295,7 +320,7 @@ internal fun DiagnosticsContent(ui: DiagnosticsUi, actions: DiagnosticsActions, 
                     CallAudioTestCard(ui.link.stage != LinkStage.IDLE)
                 }
                 Spacer(Modifier.width(dimens.gutter * 1.5f))
-                LogPanel(ui.log, filter, { filter = it }, actions::shareLog, actions::copyLog, actions::clearLog,
+                LogPanel(ui, filter, { filter = it }, actions,
                     Modifier.weight(0.53f).fillMaxHeight().padding(top = 8.dp, bottom = dimens.gutter))
             }
         } else {
@@ -313,7 +338,7 @@ internal fun DiagnosticsContent(ui: DiagnosticsUi, actions: DiagnosticsActions, 
                         SessionCard(ui); PhonesHealthCard(ui.health); ChecksCard(ui.checks, actions)
                     }
                     CallAudioTestCard(ui.link.stage != LinkStage.IDLE)
-                    LogPanel(ui.log, filter, { filter = it }, actions::shareLog, actions::copyLog, actions::clearLog, Modifier.fillMaxWidth().height(logHeight))
+                    LogPanel(ui, filter, { filter = it }, actions, Modifier.fillMaxWidth().height(logHeight))
                 }
             }
         }
@@ -578,9 +603,10 @@ private fun StatusGlyph(status: CheckStatus, size: Dp) {
 // ---- Connection log -----------------------------------------------------------------------
 
 @Composable
-private fun LogPanel(log: List<LogLine>?, filter: LogFilter, onFilter: (LogFilter) -> Unit, onShare: () -> Unit, onCopy: () -> Unit,
-                     onClear: () -> Unit, modifier: Modifier) {
+private fun LogPanel(ui: DiagnosticsUi, filter: LogFilter, onFilter: (LogFilter) -> Unit,
+                     actions: DiagnosticsActions, modifier: Modifier) {
     val scheme = MaterialTheme.colorScheme
+    val log = ui.log
     val shown = remember(log, filter) { log?.let { lines -> filter.source?.let { s -> lines.filter { it.source == s } } ?: lines } }
     GlassCard(modifier, contentPadding = PaddingValues(0.dp)) {
         Column(Modifier.fillMaxSize()) {
@@ -589,14 +615,16 @@ private fun LogPanel(log: List<LogLine>?, filter: LogFilter, onFilter: (LogFilte
                 Spacer(Modifier.height(if (isCar) 4.dp else 2.dp))
                 Text(stringResource(R.string.carlink_diag_log_body), style = MaterialTheme.typography.bodySmall,
                     color = scheme.onSurfaceVariant)
+                SwitchRow(stringResource(R.string.carlink_diag_log_capture), ui.captureEnabled, actions::setLogCapture,
+                    enabled = !ui.capturePending)
                 Spacer(Modifier.height(if (isCar) 14.dp else 10.dp))
                 // Log actions wrap on a narrow pane.
                 androidx.compose.foundation.layout.FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(CarLinkTokens.dimens.targetGap),
                     verticalArrangement = Arrangement.spacedBy(CarLinkTokens.dimens.targetGap)) {
-                    GlassButton(stringResource(R.string.carlink_diag_log_share), onShare, icon = R.drawable.carlink_ic_ios_share)
-                    GlassButton(stringResource(R.string.carlink_diag_log_copy), onCopy, icon = R.drawable.carlink_ic_content_copy)
-                    GlassButton(stringResource(R.string.carlink_diag_clear_action), onClear, icon = R.drawable.carlink_ic_delete)
+                    GlassButton(stringResource(R.string.carlink_diag_log_share), actions::shareLog, icon = R.drawable.carlink_ic_ios_share)
+                    GlassButton(stringResource(R.string.carlink_diag_log_copy), actions::copyLog, icon = R.drawable.carlink_ic_content_copy)
+                    GlassButton(stringResource(R.string.carlink_diag_clear_action), actions::clearLog, icon = R.drawable.carlink_ic_delete)
                 }
                 Spacer(Modifier.height(if (isCar) 18.dp else 12.dp))
             }
@@ -612,7 +640,7 @@ private fun LogPanel(log: List<LogLine>?, filter: LogFilter, onFilter: (LogFilte
                     shown.isEmpty() -> LogMessage(R.drawable.carlink_ic_terminal,
                         if (filter == LogFilter.ALL) stringResource(R.string.carlink_diag_log_empty_title)
                         else stringResource(R.string.carlink_diag_log_empty_filtered, filterName(filter)),
-                        stringResource(R.string.carlink_diag_log_empty_body))
+                        stringResource(if (ui.captureEnabled) R.string.carlink_diag_log_empty_body else R.string.carlink_diag_log_capture_hint))
                     else -> LogLines(shown)
                 }
             }

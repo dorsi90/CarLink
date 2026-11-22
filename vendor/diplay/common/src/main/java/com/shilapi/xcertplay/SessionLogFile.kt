@@ -4,13 +4,19 @@ import java.io.Closeable
 import java.io.File
 
 /** Bounded, private diagnostics. Each write is redacted before touching storage. */
-internal class SessionLogFile(val file: File) : Closeable {
+internal class SessionLogFile(
+    val file: File,
+    private val captureEnabled: () -> Boolean = { true },
+    private var pendingHeader: (() -> String)? = null,
+) : Closeable {
     private val lock = Any()
+    private val writerLock = Any()
     @Volatile private var closed = false
     private var size = UNKNOWN_SIZE
     // Raw lines queue here; the writer thread redacts, rotates and writes them in order.
-    private val writer: BoundedDiagnosticWriter<String> = BoundedDiagnosticWriter<String>(MAX_PENDING, ::drain)
+    private val writer = lazy { BoundedDiagnosticWriter<String>(MAX_PENDING, ::drain) }
     private var reportedDrops = 0L
+    val captures: Boolean get() = !closed && captureEnabled()
 
     fun reset(header: String) = synchronized(lock) {
         if (!closed) {
@@ -24,12 +30,16 @@ internal class SessionLogFile(val file: File) : Closeable {
 
     /** Never waits for disk. Under overload the oldest queued line is discarded. */
     fun append(line: String) {
-        if (!closed && !DiagnosticRedactor.neverExported(line)) writer.enqueue(line)
+        if (!captures || DiagnosticRedactor.neverExported(line)) return
+        synchronized(writerLock) {
+            if (captures) writer.value.enqueue(line)
+        }
     }
 
     /** Writer thread only. Lines queued before [close] are still written. */
     private fun drain(line: String): Unit = synchronized(lock) {
-        val dropped = writer.droppedCount
+        if (!captureEnabled()) return@synchronized
+        val dropped = writer.value.droppedCount
         if (dropped > reportedDrops) {
             write("${dropped - reportedDrops} lines dropped")
             reportedDrops = dropped
@@ -38,24 +48,37 @@ internal class SessionLogFile(val file: File) : Closeable {
     }
 
     /** Synchronous write for callers that are already off the hot path. */
-    fun appendNow(line: String) = synchronized(lock) { if (!closed) write(line) }
+    fun appendNow(line: String) = synchronized(lock) { if (captures) write(line) }
 
     private fun write(line: String) {
         val safe = DiagnosticRedactor.redact(line) ?: return
         runCatching {
-            val bytes = (safe + "\n").toByteArray()
-            if (size == UNKNOWN_SIZE) size = file.length()
-            if (size > MAX_BYTES) {
+            // CarLink defers the first file open and archive rotation to the writer.
+            pendingHeader?.let { header ->
+                file.parentFile?.mkdirs()
                 rotate()
                 file.writeText("")
                 size = 0
+                pendingHeader = null
+                DiagnosticRedactor.redact(header())?.let(::writeLine)
             }
-            file.appendBytes(bytes)
-            size += bytes.size
+            writeLine(safe)
         }.onFailure { size = UNKNOWN_SIZE }
     }
 
-    internal fun awaitIdle(timeoutMillis: Long): Boolean = writer.awaitIdle(timeoutMillis)
+    private fun writeLine(line: String) {
+        val bytes = (line + "\n").toByteArray()
+        if (size == UNKNOWN_SIZE) size = file.length()
+        if (size > MAX_BYTES) {
+            rotate()
+            file.writeText("")
+            size = 0
+        }
+        file.appendBytes(bytes)
+        size += bytes.size
+    }
+
+    internal fun awaitIdle(timeoutMillis: Long): Boolean = !writer.isInitialized() || writer.value.awaitIdle(timeoutMillis)
 
     private fun rotate() {
         if (!file.exists() || file.length() == 0L) return
@@ -84,9 +107,12 @@ internal class SessionLogFile(val file: File) : Closeable {
     }
     /** Refuses new lines and waits a bounded time; the writer thread keeps draining what is queued. */
     override fun close() {
-        closed = true
-        writer.close()
-        writer.awaitIdle(CLOSE_FLUSH_MILLIS)
+        val activeWriter = synchronized(writerLock) {
+            closed = true
+            if (writer.isInitialized()) writer.value else null
+        } ?: return
+        activeWriter.close()
+        activeWriter.awaitIdle(CLOSE_FLUSH_MILLIS)
     }
     companion object {
         const val MAX_BYTES = 512 * 1024L

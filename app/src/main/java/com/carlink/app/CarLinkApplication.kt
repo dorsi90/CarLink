@@ -8,6 +8,7 @@ import com.carlink.app.ui.HomeActivity
 import com.carlink.app.ui.home.CarPlayWaitingContent
 import com.carlink.core.connection.CarLinkConfig
 import com.carlink.core.connection.CarLinkCore
+import com.carlink.core.diagnostics.ConnectionLogCapture
 import com.shilapi.xcertplay.CarPlayHostIntegration
 
 /**
@@ -22,6 +23,7 @@ class CarLinkApplication : App() {
     override fun initializesAndroidAutoEngine(): Boolean = isAndroidAutoProcess
 
     override fun onCreate() {
+        ConnectionLogCapture.install(this, isAndroidAutoProcess)
         // Before App.onCreate: it creates the engine's notification channels from these names.
         brandEngines()
         super.onCreate()

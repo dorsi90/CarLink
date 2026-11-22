@@ -131,6 +131,15 @@ object AppLog {
     @Volatile private var appLogFileLogger: Logger.File? = null
     @Volatile private var lastAppLogFile: IoFile? = null
     @Volatile private var currentLogSource: Settings.LogSource = Settings.LogSource.LOGCAT
+    @Volatile private var hostedCapture: Boolean? = null // CarLink
+
+    internal val capturesDiagnostics: Boolean get() = hostedCapture != false
+
+    /** CarLink uses the bounded journal as its only automatic file sink. Null means standalone. */
+    fun setHostedCapture(enabled: Boolean) {
+        hostedCapture = enabled
+        if (!enabled) DiagnosticJournal.discardPending()
+    }
 
     fun init(settings: Settings?, context: Context? = null) {
         context?.let { DiagnosticJournal.init(it.applicationContext) }
@@ -143,7 +152,8 @@ object AppLog {
         val desiredSource = settings?.logSource ?: Settings.LogSource.LOGCAT
         val captureEnabled = settings?.exporterCaptureEnabled == true
         val captureAllowed = settings?.logLevel != LogExporter.LogLevel.SILENT.logLevel
-        val shouldUseAppLogFile = desiredSource == Settings.LogSource.APPLOG_FILE && captureEnabled && captureAllowed && context != null
+        val shouldUseAppLogFile = hostedCapture == null && desiredSource == Settings.LogSource.APPLOG_FILE &&
+            captureEnabled && captureAllowed && context != null
 
         if (!shouldUseAppLogFile) {
             closeAppLogFileLogger()
@@ -186,7 +196,11 @@ object AppLog {
 
     @Volatile
     private var cachedLogLevel: Int = Log.INFO
-    private val LOG_LEVEL get() = cachedLogLevel
+    private val LOG_LEVEL get() = when (hostedCapture) { // CarLink
+        null -> cachedLogLevel
+        true -> Log.INFO
+        false -> Log.WARN
+    }
 
     val logSource: Settings.LogSource get() = currentLogSource
     val currentLogFile: IoFile? get() = appLogFileLogger?.file
@@ -195,8 +209,8 @@ object AppLog {
 
     const val TAG = "OPENHU"
     // LOG_LEVEL constants should not longer be needed because we check the setting directly.
-    val LOG_VERBOSE get() = LOG_LEVEL <= Log.VERBOSE
-    val LOG_DEBUG get() = LOG_LEVEL <= Log.DEBUG
+    val LOG_VERBOSE get() = isLoggable(Log.VERBOSE)
+    val LOG_DEBUG get() = isLoggable(Log.DEBUG)
 
     fun i(msg: String) {
         if (isLoggable(Log.INFO)) log(Log.INFO, format(msg))
@@ -255,7 +269,9 @@ object AppLog {
         // The journal is what a diagnostic report exports, and the logcat stack trace never reaches
         // it. Without the exception's type and message a reported "crashed" line cannot be read for
         // its cause, so carry a short, bounded summary into the journal as well.
-        DiagnosticJournal.record(Log.ERROR, if (tr == null) message else message + '\n' + throwableSummary(tr))
+        if (capturesDiagnostics) {
+            DiagnosticJournal.record(Log.ERROR, if (tr == null) message else message + '\n' + throwableSummary(tr))
+        }
         LOGGER.println(Log.ERROR, TAG, message + '\n' + trace)
     }
 

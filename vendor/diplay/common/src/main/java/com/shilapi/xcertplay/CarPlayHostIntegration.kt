@@ -26,6 +26,10 @@ object CarPlayHostIntegration {
     @JvmStatic
     var mediaSessionTag: String = "DiPlay CarPlay"
 
+    /** CarLink: whether to save connection diagnostics. Null keeps standalone behaviour. */
+    @Volatile
+    var connectionLogsEnabled: (() -> Boolean)? = null
+
     /**
      * CarLink: the driver's learned steering-wheel keys, physical key code → the standard key code
      * the CarPlay screen already handles (VOICE_ASSIST, CALL, ENDCALL, MEDIA_*). Empty for standalone DiPlay.

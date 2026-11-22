@@ -5,15 +5,15 @@ CarLink imported both engines with `git subtree`, keeping their history:
 | Path | Upstream | Engine |
 |---|---|---|
 | `vendor/diplay` | https://github.com/shihabal3amri/DiPlay. Imported at 9e244d9, updated to **upstream main 615b32ce0** (2026-10-28, DiPlay 0.2.22: security bounds on AirPlay/iAP/NCM/bplist input, data sockets accept only the control peer, USB permission receivers guarded on Android 12 and older, queued session log, merged touch moves, Korean and Turkish; earlier updates 9d8963303 on 2026-10-24, 143f4674b on 2026-10-21, 6d3b8a8ce / 0.2.21 on 2026-10-19, bc2bdb3e7 / 0.2.19+ on 2026-10-15, 6ebb5821 / 0.2.16 on 2026-10-10 and 292b2dd, CarLink commit 5eeed506) | CarPlay, main process |
-| `vendor/diauto` | https://github.com/shihabal3amri/DiAuto. Imported at a2119f4, updated to **upstream main 63bc18f7a** (2026-11-22, after 0.3.12), including first-connection margins, video recovery and Bluetooth and Wi-Fi Direct fixes | Android Auto, `:aa` process |
+| `vendor/diauto` | https://github.com/shihabal3amri/DiAuto. Imported at a2119f4, updated to **upstream main a5340bb39** (2026-11-22, after 0.3.12), including first-connection margins, video recovery, wireless reconnection on a window shape change, and Bluetooth and Wi-Fi Direct fixes | Android Auto, `:aa` process |
 
 Checked 2026-11-22. DiPlay upstream main is still `615b32ce0`. The DiAuto update from
-`d53dad71e` to `63bc18f7a` imports the Android engine, including its resources and tests.
+`d53dad71e` to `a5340bb39` imports the Android engine, including its resources and tests.
 The standalone download site, its scripts and repository configuration are outside the engine import.
 
 **Neither engine is updated with `git subtree pull`.** For DiAuto the subtree pull found no
 merge base either, so it is updated the same way as DiPlay below (its recorded upstream commit is
-63bc18f7a now; limit the update to the Android engine and its dependencies, and use
+a5340bb39 now; limit the update to the Android engine and its dependencies, and use
 `--directory=vendor/diauto`: the subtree holds DiAuto's repository root). For DiPlay, a history rewrite (filter-repo) changed
 the stored copies of the old DiPlay commits, so the subtree lost its merge base and a subtree pull
 no longer finds what CarLink last imported. Apply the upstream diff since the upstream commit
@@ -34,7 +34,7 @@ into CarLink's root catalog (0.2.19 added `zxing-core` and `androidx-work-runtim
 
 Watch on the next DiAuto update: if it brings open-headunit `1a6bf477` (releasing the video decoder
 in `AapProjectionActivity.onStop`), bring open-headunit PR #1141's delayed release with it, or the
-projection goes black after the reverse camera (open-headunit #1137). DiAuto `63bc18f7a` still
+projection goes black after the reverse camera (open-headunit #1137). DiAuto `a5340bb39` still
 keeps its decoder across `onStop`.
 
 Watch on the next DiPlay update (open upstream PRs on 2026-11-03, not in 615b32ce0): #1124 refuses
@@ -53,7 +53,7 @@ intent sites are the unmarked exceptions. Keep this list current. To audit it ag
 
 ```sh
 git diff --stat 615b32ce0: HEAD:vendor/diplay    # DiPlay edits since upstream 615b32ce0 (0.2.22)
-git diff --stat 63bc18f7a:app HEAD:vendor/diauto/app  # DiAuto app edits since upstream 63bc18f7a
+git diff --stat a5340bb39:app HEAD:vendor/diauto/app  # DiAuto app edits since upstream a5340bb39
 grep -rn "CarLink" vendor/
 ```
 
@@ -284,6 +284,18 @@ Real-device channel acceptance and reconnect timing remain unverified on the FYT
 |---|---|
 | `aap/AapReadSingleMessage.kt` | Report stream timeout stage and byte counts, without asserting Wi-Fi loss. Rate-limit local decrypt/handler stalls of 500 ms or more to one line per five seconds. Read timeout values and framing recovery are unchanged. |
 | `connection/CommManager.kt` (`noteSessionEnded`) | No rendered video does not establish missing incoming video or a radio fault; log the uncertainty and point to stream/decoder evidence. |
+
+## dorsi90 diagnostic log capture
+
+| Engine files | Hosted behavior |
+|---|---|
+| DiAuto `utils/AppLog.kt`, `utils/DiagnosticJournal.kt` | CarLink's Diagnostics switch controls the bounded journal and the verbose producer paths. With capture off, DiAuto keeps warning and error messages in Android's system log and drops pending journal writes. The journal writes buffered batches when enabled. Standalone DiAuto keeps its own log settings. |
+| DiAuto `aap/AapTransport.kt`, `aap/AapReadSingleMessage.kt`, `connection/CommManager.kt`, `connection/SocketAccessoryConnection.kt`, `connection/WirelessDropTrace.kt` | Enabling capture on an active wireless projection starts the observer outside the socket reader. Disabling it removes the observer and skips receive and processing timestamps used only for the trace. |
+| DiPlay `CarPlayHostIntegration.kt`, `CarPlayHostActivity.kt`, `SessionLogFile.kt`, `AsyncDiagnosticLog.kt`, `DisplayDiagnosticSnapshot.kt` | The same switch controls the hosted session log and display diagnostics. CarPlay opens and rotates its log on the writer when the first enabled line arrives, including when capture is enabled during projection. |
+
+For DiAuto #87, CarLink's `AapProjectionActivity` applies the settled window policy to wireless
+sessions and asks the host session manager to restart them. Turning screens still update margins
+in place, and USB orientation changes still use CarLink's existing recovery.
 
 ## dorsi90 wireless drop trace
 

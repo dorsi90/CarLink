@@ -3,6 +3,8 @@ package com.andrerinas.openheadunit.connection
 import android.content.Context
 import android.net.ConnectivityManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import com.andrerinas.openheadunit.utils.AppLog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -19,6 +21,8 @@ class SocketAccessoryConnection(private val ip: String, private val port: Int, p
     private var input: DataInputStream? = null
     private var transport: Socket
     @Volatile private var dropTrace: WirelessDropTrace? = null // CarLink, projection only
+    @Volatile private var traceEnded = false
+    private val traceHandler by lazy { Handler(Looper.getMainLooper()) }
     // Only true for genuine Nearby tunnels, where the handshake's AA-16.4+ settle delay
     // and stale-byte drain must be skipped because every byte from the start matters.
     // Regular WirelessServer-accepted sockets (Hotspot/WiFi Direct/Headunit Server) and
@@ -94,15 +98,34 @@ class SocketAccessoryConnection(private val ip: String, private val port: Int, p
         }
     }
 
-    @Synchronized internal fun startDropTrace(route: String) {
-        if (dropTrace == null && !transport.isClosed) dropTrace = WirelessDropTrace(context.applicationContext, route)
+    /** CarLink: no Wi-Fi/BT queries or receiver registration on the socket reader. */
+    internal fun refreshDropTrace(route: String) {
+        if (traceEnded || (dropTrace != null) == AppLog.capturesDiagnostics) return
+        traceHandler.post {
+            if (!AppLog.capturesDiagnostics) {
+                val old = synchronized(this) { dropTrace.also { dropTrace = null } }
+                old?.close()
+            } else if (!traceEnded && dropTrace == null) {
+                val trace = WirelessDropTrace(context.applicationContext, route)
+                val attached = synchronized(this) {
+                    if (traceEnded || !AppLog.capturesDiagnostics) false
+                    else {
+                        dropTrace = trace
+                        true
+                    }
+                }
+                if (!attached) trace.close()
+            }
+        }
     }
 
     internal fun noteDropTrace(detail: String) { dropTrace?.record(detail) }
 
-    @Synchronized internal fun endDropTrace(detail: String) {
-        val trace = dropTrace ?: return
-        dropTrace = null
+    internal fun endDropTrace(detail: String) {
+        val trace = synchronized(this) {
+            traceEnded = true
+            dropTrace.also { dropTrace = null }
+        } ?: return
         trace.record(detail)
         trace.close()
     }

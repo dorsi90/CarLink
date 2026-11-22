@@ -26,24 +26,42 @@ object EventLog {
     val entries: StateFlow<List<Entry>> = _entries.asStateFlow()
 
     @Volatile private var file: java.io.File? = null
-    private val writer = java.util.concurrent.Executors.newSingleThreadExecutor { Thread(it, "carlink-eventlog").apply { isDaemon = true } }
+    @Volatile private var capturing = true
+    private val writer = java.util.concurrent.ThreadPoolExecutor(
+        1, 1, 0L, java.util.concurrent.TimeUnit.MILLISECONDS,
+        java.util.concurrent.ArrayBlockingQueue(256),
+        { Thread(it, "carlink-eventlog").apply { isDaemon = true; priority = Thread.MIN_PRIORITY } },
+        java.util.concurrent.ThreadPoolExecutor.DiscardOldestPolicy(),
+    )
     private const val FILE_LIMIT_BYTES = 1_000_000L
 
     /** Mirrors every entry to [dir]/carlink.log ("epochMillis [tag] message"), keeping one previous file. */
     fun attachFile(dir: java.io.File) {
-        dir.mkdirs()
         file = java.io.File(dir, "carlink.log")
+    }
+
+    internal fun setCapture(enabled: Boolean) {
+        capturing = enabled
+        if (!enabled) writer.queue.clear()
     }
 
     fun add(tag: String, message: String) = add(tag, message, System.currentTimeMillis())
 
     /** [add] with an explicit time (tests, imported entries). */
     fun add(tag: String, message: String, timeMillis: Long) {
+        if (!capturing) return
         val entry = Entry(timeMillis, tag, LogMasking.mask(message))
         file?.let { target ->
             writer.execute {
+                if (!capturing) return@execute
                 runCatching {
-                    if (target.length() > FILE_LIMIT_BYTES) target.renameTo(java.io.File(target.parentFile, "carlink.previous.log"))
+                    val dir = target.parentFile ?: return@runCatching
+                    dir.mkdirs()
+                    if (target.length() >= FILE_LIMIT_BYTES) {
+                        val previous = java.io.File(dir, "carlink.previous.log")
+                        previous.delete()
+                        if (!target.renameTo(previous)) target.writeText("")
+                    }
                     target.appendText("${entry.timeMillis} [${entry.tag}] ${entry.message}\n")
                 }
             }

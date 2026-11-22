@@ -5174,7 +5174,9 @@ open class CarPlayHostActivity : ComponentActivity() {
             "canvas=${display.widthPixels}x${display.heightPixels} decision=${support.reason} " +
             "physical=${physical.widthMm}x${physical.heightMm}mm safeArea=${display.safeArea} " +
             "drawOutside=${display.safeAreaDrawOutside}"
-        displayDiagnosticAttempt = DisplayDiagnosticSnapshot.begin(this, requestSummary, support.details, effectiveSummary)
+        displayDiagnosticAttempt = if (CarPlayHostIntegration.connectionLogsEnabled?.invoke() != false) {
+            DisplayDiagnosticSnapshot.begin(this, requestSummary, support.details, effectiveSummary)
+        } else null // CarLink
         appendLog(requestSummary)
         if (hevcEnabled && !sessionHevc) {
             appendLog("HEVC is on, but no hardware decoder plays it (${hevcDecoders.joinToString { it.name }.ifEmpty { "none" }}); " +
@@ -5418,10 +5420,12 @@ open class CarPlayHostActivity : ComponentActivity() {
             },
             mediaBufferMillis = AirPlayPersistence.loadMediaBufferMillis(this, wireless = wirelessEnabled),
             onAudioDiagnostic = { message ->
-                if (message.startsWith("Microphone: ")) {
-                    AsyncDiagnosticLog.append(diagnosticLog, message)
-                } else {
-                    diagnosticLog?.append(formattedLogLine(message, System.currentTimeMillis()))
+                if (diagnosticLog?.captures == true) {
+                    if (message.startsWith("Microphone: ")) {
+                        AsyncDiagnosticLog.append(diagnosticLog, message)
+                    } else {
+                        diagnosticLog.append(formattedLogLine(message, System.currentTimeMillis()))
+                    }
                 }
             },
             onMediaAudioChanged = CarPlayMediaKeys::onMediaAudioChanged,
@@ -5557,6 +5561,7 @@ open class CarPlayHostActivity : ComponentActivity() {
             override val wantsTrace: Boolean get() = false
 
             override fun onDebugLog(message: String) {
+                if (CarPlayHostIntegration.connectionLogsEnabled?.invoke() == false) return // CarLink
                 if (DiagnosticRedactor.redact(message) == null) return
                 if (message.startsWith(CarPlayController.CONNECTION_DIAGNOSTIC_PREFIX + " ")) {
                     // Retain old-controller teardown evidence without accepting its UI/session state.
@@ -5897,6 +5902,7 @@ open class CarPlayHostActivity : ComponentActivity() {
     }
 
     private fun audioCaptureDirectory(): File? {
+        if (CarPlayHostIntegration.connectionLogsEnabled?.invoke() == false) return null // CarLink
         if (!File(filesDir, AUDIO_CAPTURE_MARKER).isFile) return null
         return File(filesDir, AUDIO_CAPTURE_DIRECTORY)
     }
@@ -7078,7 +7084,8 @@ open class CarPlayHostActivity : ComponentActivity() {
     private fun appendLog(message: String) = appendFileLog(message)
 
     private fun appendFileLog(message: String) {
-        sessionLog?.append(formattedLogLine(message, System.currentTimeMillis()))
+        val log = sessionLog ?: return
+        if (log.captures) log.append(formattedLogLine(message, System.currentTimeMillis()))
     }
 
     private fun formattedLogLine(message: String, nowMillis: Long): String =
@@ -7086,18 +7093,19 @@ open class CarPlayHostActivity : ComponentActivity() {
 
     private fun initializeSessionLog() {
         val logFile = File(File(filesDir, "logs"), "diplay.log")
-        val activeLog = SessionLogFile(logFile)
-        runCatching {
-            activeLog.reset(
-                "DiPlay log started " +
-                    "${SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US).format(Date())} " +
-                    "pid=${Process.myPid()} path=${logFile.absolutePath}",
-            )
+        val startedAt = Date()
+        val header = {
+            "DiPlay log started " +
+                "${SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US).format(startedAt)} " +
+                "pid=${Process.myPid()} path=${logFile.absolutePath}"
         }
+        val capture = CarPlayHostIntegration.connectionLogsEnabled
+        val activeLog = if (capture != null) SessionLogFile(logFile, capture, header) // CarLink
+            else SessionLogFile(logFile).also { runCatching { it.reset(header()) } }
         sessionLog = activeLog
         // Telecom's phone audio lines belong next to the call's microphone lines in the report (#1214).
         val phoneAudio: (String) -> Unit = { message ->
-            activeLog.append(formattedLogLine(message, System.currentTimeMillis()))
+            if (activeLog.captures) activeLog.append(formattedLogLine(message, System.currentTimeMillis()))
         }
         phoneAudioDiagnostics = phoneAudio
         com.shilapi.xcertplay.telecom.PhoneAudioRoute.diagnostics = phoneAudio

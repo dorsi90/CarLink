@@ -31,6 +31,7 @@ internal class AapReadSingleMessage(
 
     // CarLink: helps distinguish an app/decoder stall from an idle socket in saved diagnostics.
     private fun logSlowProcessing(connection: AccessoryConnection, stage: String, started: Long) {
+        if (started < 0) return
         val now = SystemClock.elapsedRealtime()
         val elapsed = now - started
         if (elapsed >= 500 && now - lastSlowProcessingLog >= 5_000) {
@@ -158,7 +159,7 @@ internal class AapReadSingleMessage(
             // Step 3: Decrypt the message. Unconditionally, including a message about to be dropped:
             // the SSL engine's record sequence advances per record and the phone's does too, so a
             // record we never unwrap desynchronises the session for good.
-            val decryptStarted = SystemClock.elapsedRealtime() // CarLink
+            val decryptStarted = if (AppLog.capturesDiagnostics) SystemClock.elapsedRealtime() else -1L // CarLink
             val msg = AapMessageIncoming.decrypt(recvHeader, 0, msgBuffer, ssl)
             logSlowProcessing(connection, "decrypt", decryptStarted) // CarLink
 
@@ -177,7 +178,7 @@ internal class AapReadSingleMessage(
             if (injectedDrop) return 0
 
             // Step 4: Handle the decrypted message
-            val handlingStarted = SystemClock.elapsedRealtime() // CarLink
+            val handlingStarted = if (AppLog.capturesDiagnostics) SystemClock.elapsedRealtime() else -1L // CarLink
             try {
                 handler.handle(msg)
             } finally {

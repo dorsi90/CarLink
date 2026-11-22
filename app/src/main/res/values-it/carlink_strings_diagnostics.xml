@@ -115,6 +115,9 @@
     <string name="carlink_diag_summary_body">CarLink ripete i controlli ogni volta che apri questa pagina.</string>
     <string name="carlink_diag_open_settings">Apri impostazioni</string>
     <string name="carlink_diag_log_title">Registro connessione</string>
+    <string name="carlink_diag_log_capture">Salva log diagnostici</string>
+    <string name="carlink_diag_log_capture_hint">Attiva i log prima di riprodurre un problema di connessione.</string>
+    <string name="carlink_diag_log_capture_failed">Impossibile modificare la registrazione dei log.</string>
     <string name="carlink_diag_log_body">Attività recente di CarPlay, Android Auto e CarLink, dalla più recente. Gli indirizzi sono nascosti.</string>
     <string name="carlink_diag_log_filter_all">Tutto</string>
     <string name="carlink_diag_log_share">Condividi registro</string>

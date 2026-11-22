@@ -146,6 +146,9 @@
 
     <!-- Connection log: the engines’ and CarLink’s recent activity, newest first -->
     <string name="carlink_diag_log_title">Connection log</string>
+    <string name="carlink_diag_log_capture">Save diagnostic logs</string>
+    <string name="carlink_diag_log_capture_hint">Turn on logging before reproducing a connection problem.</string>
+    <string name="carlink_diag_log_capture_failed">Could not change diagnostic logging.</string>
     <string name="carlink_diag_log_body">Recent activity from CarPlay, Android Auto and CarLink, newest first. Addresses are hidden.</string>
     <string name="carlink_diag_log_filter_all">All</string>
     <string name="carlink_diag_log_share">Share log</string>

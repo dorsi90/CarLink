@@ -14,6 +14,7 @@ internal object DisplayDiagnosticSnapshot {
 
     @Synchronized
     fun selection(context: Context, previous: Int, selected: Int, reconnect: Boolean) {
+        if (CarPlayHostIntegration.connectionLogsEnabled?.invoke() == false) return // CarLink
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("selection",
             "${stamp()} Size setting previous=$previous% selected=$selected% reconnect=$reconnect").apply()
     }

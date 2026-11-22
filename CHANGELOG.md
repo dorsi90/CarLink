@@ -6,8 +6,12 @@ is what the in-app update popup shows.
 
 ## [Unreleased]
 
+- Diagnostics can turn log capture on and off. Capture is off by default. Android Auto writes
+  its saved diagnostics in batches and starts wireless tracing off the socket reader.
 - Updated the Android Auto engine to DiAuto `63bc18f7a`, including first-connection margins,
   recovery after returning to the projection, Bluetooth recovery and Wi-Fi Direct group handling.
+- Updated DiAuto through `a5340bb39` so a wireless session can renegotiate the picture after its
+  projection window changes shape.
 
 ## [1.0.22] - 2026-11-21
 

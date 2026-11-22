@@ -20,6 +20,7 @@ import android.util.Log
 import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
 import com.andrerinas.openheadunit.utils.DiagnosticJournal
+import com.andrerinas.openheadunit.utils.AppLog
 
 /** CarLink: observe only, independently of the engine's connection and recovery receivers. */
 @Suppress("DEPRECATION")
@@ -32,7 +33,7 @@ internal class WirelessDropTrace(private val context: Context, route: String) {
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            if (closed) return
+            if (closed || !AppLog.capturesDiagnostics) return
             val action = intent.action ?: return
             val detail = when (action) {
                 WifiP2pManager.WIFI_P2P_CONNECTION_CHANGED_ACTION -> {
@@ -93,7 +94,7 @@ internal class WirelessDropTrace(private val context: Context, route: String) {
     fun received() { lastRx = SystemClock.elapsedRealtime() }
 
     fun record(detail: String) {
-        if (closed) return
+        if (closed || !AppLog.capturesDiagnostics) return
         val now = SystemClock.elapsedRealtime()
         val age = lastRx.takeIf { it >= 0 && it <= now }?.let { "${now - it}ms" } ?: "unknown"
         val message = "LinkTrace bootMs=$now stream=$started lastRx=$age $detail"
