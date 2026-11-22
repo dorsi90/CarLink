@@ -4,7 +4,7 @@ CarLink's releases, newest first. Versions follow `major.minor.patch`; each one 
 [GitHub](https://github.com/dorsi90/CarLink/releases) with its APK. The text under each version
 is what the in-app update popup shows.
 
-## [Unreleased]
+## [1.0.23] - 2026-11-22
 
 - Diagnostics can turn log capture on and off. Capture is off by default. Android Auto writes
   its saved diagnostics in batches and starts wireless tracing off the socket reader.
