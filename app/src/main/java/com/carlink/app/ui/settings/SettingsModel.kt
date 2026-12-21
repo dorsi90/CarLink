@@ -62,18 +62,26 @@ data class SettingsUi(
     val liveEngine: String? = null,
     /** Paired phones: Connection › "Forget and re-pair" offers them. */
     val phones: List<com.carlink.core.detect.PairedPhone> = emptyList(),
+    /** An `su` binary exists on disk (checked by file, never by running it): Root mode is offered. */
+    val rootAvailable: Boolean = false,
+    /** Enabled vendor projection apps that take the phone first (ZLink, FYT's Car Link), by name. */
+    val otherProjectionApps: List<String> = emptyList(),
 )
 
 /** What Settings can change; the ViewModel implements it, previews fake it. */
 interface SettingsActions {
     /** Changes the unified settings; both engines receive them. */
     fun update(change: (UnifiedSettings) -> UnifiedSettings) {}
+    /** Share battery's check: ADB approval (the car may ask) and one battery reading; [done] on the main thread. */
+    fun checkCarBattery(done: (com.shilapi.xcertplay.hud.BydAdbAccess.Status?) -> Unit) {}
     fun setAutoConnectBluetooth(on: Boolean) {}
     fun setAutoConnectUsb(on: Boolean) {}
     fun setStartOnBoot(on: Boolean) {}
     fun setFloatingSwitcher(on: Boolean) {}
     /** "Wireless through the stereo's Bluetooth module (experimental)" (CarLinkPreferences.wirelessOnExternalBluetooth). */
     fun setWirelessOnExternalBluetooth(on: Boolean) {}
+    /** "Always use the stereo's Bluetooth" (CarLinkPreferences.useStereoBluetooth; Home's chooser). */
+    fun setUseStereoBluetooth(on: Boolean) {}
     /** Root mode (CarLinkPreferences.rootMode). */
     fun setRootMode(on: Boolean) {}
     /** "Switch the car hotspot on" (CarLinkPreferences.autoCarHotspot). */
@@ -108,12 +116,15 @@ interface SettingsActions {
     fun backupSettings() {}
     /** Restore: picks a file, checks it and asks before anything changes. */
     fun restoreSettings() {}
+    /** Android's app info of the first of [SettingsUi.otherProjectionApps], to disable or stop it. */
+    fun openOtherProjectionApp() {}
+    /** An Advanced view is open (true) or closed: the engines' values are read only while one is. */
+    fun engineRowsVisible(visible: Boolean) {}
 }
 
-/** Rail and grid order. */
+/** Rail order. Navigation's rows sit on Car's page; the category stays for deep links. */
 internal val categoryOrder = listOf(
-    SettingsCategory.CONNECTION, SettingsCategory.DISPLAY, SettingsCategory.SOUND,
-    SettingsCategory.NAVIGATION, SettingsCategory.CAR, SettingsCategory.GENERAL,
+    SettingsCategory.CONNECTION, SettingsCategory.DISPLAY, SettingsCategory.SOUND, SettingsCategory.CAR, SettingsCategory.GENERAL,
 )
 
 @get:StringRes
@@ -162,9 +173,15 @@ internal val SettingsCategory.selectedIcon: Int
 
 /** The bottom sheets Settings opens; saved by [key] so a rotation keeps the sheet open. */
 internal enum class EssentialSheet {
-    CONNECTION_METHOD, CAR_HOTSPOT, SAME_WIFI, PICTURE, INTERFACE_SIZE, DAY_NIGHT, NIGHT_START, NIGHT_END,
+    CONNECTION_METHOD, CAR_HOTSPOT, SAME_WIFI, PICTURE, INTERFACE_SIZE, ANDROID_AUTO_SIZE, DAY_NIGHT, NIGHT_START, NIGHT_END,
     DRIVING_SIDE, SOUND, AUDIO_DELAY, APPEARANCE, LAYOUT, CARLINK_SIZE, RENDERING, CAR_BRAND, WHEEL_KEYS,
     MEDIA_LEVEL, NAVIGATION_LEVEL, CALL_LEVEL, CALL_STREAM, MIC_GAIN,
+    /** Media, directions and call levels together. */
+    LEVELS,
+    /** Back up and restore. */
+    BACKUP,
+    /** Share battery's car model (BYD, #115). */
+    EV_MODEL,
 }
 
 internal object SheetKey {
@@ -186,7 +203,16 @@ internal fun engineRows(category: SettingsCategory, tier: Tier): List<Pair<Engin
 /** The label of an Advanced row's current value, or null when it is not known yet. */
 internal fun advancedValueLabel(setting: AdvancedSetting, value: String?): String? {
     val control = setting.control as? Control.Choice ?: return null
-    return value?.let { v -> control.options.firstOrNull { it.value == v }?.label ?: v }
+    return value?.let { v -> control.labelOf(v) ?: v }
+}
+
+/** An Advanced choice's options, plus its current value when that is a valid one off the list (a Custom width). */
+internal fun advancedOptions(control: Control.Choice, current: String?): List<com.carlink.core.settings.SettingOption> {
+    if (current == null || control.options.any { it.value == current }) return control.options
+    val label = control.offList?.invoke(current) ?: return control.options
+    val all = control.options + com.carlink.core.settings.SettingOption(current, label)
+    // Numbers (widths) stay in order, so the custom one sits between its neighbours.
+    return if (all.all { it.value.toIntOrNull() != null }) all.sortedBy { it.value.toInt() } else all
 }
 
 // ---- Labels -------------------------------------------------------------------------------

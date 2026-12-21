@@ -21,6 +21,8 @@
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- connection/NetworkArrival: a start blocked on the network checks again when one comes up (#144). -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- The engines open their projection from the background. -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- Android 17 Local Network Protection: without it a targetSdk 37 app's local IPv4 traffic
@@ -39,6 +41,14 @@
     <queries>
         <package android:name="com.syu.carlink" />
         <package android:name="com.zjinnova.zlink" />
+        <package android:name="com.heytap.opluscarlink" />
+        <!-- FYT's main service (toolkit binder) and floating button: FytHeadUnit. -->
+        <package android:name="com.syu.ms" />
+        <package android:name="com.fyt.screenbutton" />
+        <!-- Joying/QZD CarService (IRemote binder): QzdHeadUnit. -->
+        <package android:name="com.car.service" />
+        <!-- Changan/Coagent (ChinaTSP) voice assistant, the marker of that firmware: CoagentUnit. -->
+        <package android:name="com.chinatsp.ifly" />
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
@@ -64,6 +74,20 @@
             <meta-data
                 android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED"
                 android:resource="@xml/carlink_usb_device_filter" />
+        </activity>
+
+        <!-- The stereo's voice key (Joying sends VOICE_COMMAND): the phone's assistant during a session. -->
+        <activity
+            android:name="com.carlink.core.entry.VoiceCommandActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true"
+            android:taskAffinity="${applicationId}.voice"
+            android:theme="@style/Theme.CarLink.Invisible">
+            <intent-filter>
+                <action android:name="android.intent.action.VOICE_COMMAND" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </activity>
 
         <receiver

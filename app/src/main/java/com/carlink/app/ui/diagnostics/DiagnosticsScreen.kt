@@ -67,6 +67,8 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.carlink.app.R
+import androidx.compose.foundation.focusGroup
+import androidx.compose.ui.focus.focusRequester
 import com.carlink.core.core.Engine
 import com.carlink.core.core.LinkStage
 import com.carlink.core.core.LinkState
@@ -96,6 +98,8 @@ import com.carlink.app.ui.components.formatElapsed
 import com.carlink.app.ui.components.ltr
 import com.carlink.app.ui.components.transportName
 import com.carlink.app.ui.premium.GlassButton
+import com.carlink.app.ui.settings.SettingsRow
+import androidx.compose.ui.semantics.Role
 import com.carlink.app.ui.premium.GlassCard
 import com.carlink.app.ui.premium.GlyphDisc
 import com.carlink.app.ui.premium.PremiumScreen
@@ -132,6 +136,8 @@ internal data class DiagnosticsUi(
     val health: List<com.carlink.core.connection.PhoneHealth> = emptyList(),
     val captureEnabled: Boolean = false,
     val capturePending: Boolean = false,
+    /** This device and each known phone, with the facts detected and where each came from. */
+    val detected: List<DetectedDevice> = emptyList(),
 )
 
 internal interface DiagnosticsActions {
@@ -214,12 +220,20 @@ fun DiagnosticsScreen(vm: CarLinkViewModel, onBack: () -> Unit, openSettings: (S
                 CheckFix.OpenOverlaySettings -> SystemScreens.openOverlaySettings(context)
                 CheckFix.OpenBatterySettings -> SystemScreens.openBatterySettings(context)
                 CheckFix.ResumeAutoConnect -> vm.resumeAutoConnect()
+                CheckFix.TryWifiDirectAgain -> {
+                    com.carlink.core.connection.WifiDirectCrashGuard.tryAgain(context)
+                    resumes += 1 // the checks are read again: the row goes back to "supported"
+                }
                 CheckFix.OpenWifiSettings -> runCatching {
                     context.startActivity(android.content.Intent(android.provider.Settings.ACTION_WIFI_SETTINGS)
                         .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
                 }.let { }
                 CheckFix.OpenStorageSettings -> runCatching {
                     context.startActivity(android.content.Intent(android.provider.Settings.ACTION_INTERNAL_STORAGE_SETTINGS)
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                }.let { }
+                CheckFix.OpenPrivacySettings -> runCatching {
+                    context.startActivity(android.content.Intent(android.provider.Settings.ACTION_PRIVACY_SETTINGS)
                         .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
                 }.let { }
                 CheckFix.OpenVpnSettings -> runCatching {
@@ -262,8 +276,11 @@ fun DiagnosticsScreen(vm: CarLinkViewModel, onBack: () -> Unit, openSettings: (S
             override fun back() = onBack()
         }
     }
+    val detected by produceState<List<DetectedDevice>>(emptyList(), health, home.phones, resumes) {
+        value = withContext(Dispatchers.Default) { detectedDevices(context) }
+    }
     DiagnosticsContent(DiagnosticsUi(home.link, home.connectedSince, attemptStartedAt, checks, log, health,
-        captureEnabled, capturePending), actions)
+        captureEnabled, capturePending, detected), actions)
 }
 
 /**
@@ -295,16 +312,17 @@ private fun rememberConnectionLog(captureEnabled: Boolean, revision: Int): List<
 }
 
 @Composable
-internal fun DiagnosticsContent(ui: DiagnosticsUi, actions: DiagnosticsActions, initialFilter: LogFilter = LogFilter.ALL) {
+internal fun DiagnosticsContent(ui: DiagnosticsUi, actions: DiagnosticsActions, initialFilter: LogFilter = LogFilter.ALL,
+                                initialPassedOpen: Boolean = false) = com.carlink.app.ui.flow.FlowMaterial {
     val dimens = CarLinkTokens.dimens
     val compact = CarLinkTokens.layout.width == WidthClass.COMPACT
     var filter by rememberSaveable { mutableStateOf(initialFilter) }
     PremiumScreen(stringResource(R.string.carlink_diag_title), onBack = actions::back) { margin ->
         val gap = if (isCar) 24.dp else 16.dp
         val twoPane = maxWidth >= 840.dp && maxHeight >= 420.dp
-        // With no session to watch, what needs attention comes first (on a 1280×720 stereo it
-        // would otherwise sit below the fold under two empty cards).
-        val checksFirst = ui.link.stage == LinkStage.IDLE && (ui.checks?.let(Checks::problemCount) ?: 0) > 0
+        // What needs attention comes first (on a 1280×720 stereo it would otherwise sit below the
+        // fold under the session cards).
+        val checksFirst = (ui.checks?.let(Checks::problemCount) ?: 0) > 0
         if (twoPane) {
             Row(Modifier.fillMaxSize().padding(horizontal = margin)) {
                 Column(
@@ -313,10 +331,11 @@ internal fun DiagnosticsContent(ui: DiagnosticsUi, actions: DiagnosticsActions, 
                     verticalArrangement = Arrangement.spacedBy(gap),
                 ) {
                     Summary(ui.checks)
-                    if (checksFirst) ChecksCard(ui.checks, actions)
+                    if (checksFirst) ChecksCard(ui.checks, actions, initialPassedOpen)
                     SessionCard(ui)
                     PhonesHealthCard(ui.health)
-                    if (!checksFirst) ChecksCard(ui.checks, actions)
+                    DetectionCard(ui.detected)
+                    if (!checksFirst) ChecksCard(ui.checks, actions, initialPassedOpen)
                     CallAudioTestCard(ui.link.stage != LinkStage.IDLE)
                 }
                 Spacer(Modifier.width(dimens.gutter * 1.5f))
@@ -333,9 +352,9 @@ internal fun DiagnosticsContent(ui: DiagnosticsUi, actions: DiagnosticsActions, 
                 ) {
                     Summary(ui.checks)
                     if (compact || checksFirst) {
-                        ChecksCard(ui.checks, actions); SessionCard(ui); PhonesHealthCard(ui.health)
+                        ChecksCard(ui.checks, actions, initialPassedOpen); SessionCard(ui); PhonesHealthCard(ui.health); DetectionCard(ui.detected)
                     } else {
-                        SessionCard(ui); PhonesHealthCard(ui.health); ChecksCard(ui.checks, actions)
+                        SessionCard(ui); PhonesHealthCard(ui.health); DetectionCard(ui.detected); ChecksCard(ui.checks, actions, initialPassedOpen)
                     }
                     CallAudioTestCard(ui.link.stage != LinkStage.IDLE)
                     LogPanel(ui, filter, { filter = it }, actions, Modifier.fillMaxWidth().height(logHeight))
@@ -347,7 +366,7 @@ internal fun DiagnosticsContent(ui: DiagnosticsUi, actions: DiagnosticsActions, 
 
 // ---- Summary ------------------------------------------------------------------------------
 
-/** The headline: are we ready? One glyph, one sentence. */
+/** The headline: are we ready? One glyph and one sentence. */
 @Composable
 private fun Summary(checks: List<CheckResult>?) {
     val colors = CarLinkTokens.colors
@@ -516,7 +535,7 @@ private fun rememberElapsed(since: Long?): Long? {
 // ---- Checks -------------------------------------------------------------------------------
 
 @Composable
-private fun ChecksCard(checks: List<CheckResult>?, actions: DiagnosticsActions) {
+private fun ChecksCard(checks: List<CheckResult>?, actions: DiagnosticsActions, initialPassedOpen: Boolean = false) {
     GlassGroup(header = { GroupHeader(stringResource(R.string.carlink_diag_checks), icon = R.drawable.carlink_ic_check_circle) }) {
         Spacer(Modifier.height(4.dp))
         if (checks == null) {
@@ -525,9 +544,22 @@ private fun ChecksCard(checks: List<CheckResult>?, actions: DiagnosticsActions) 
                 modifier = Modifier.padding(start = rowPadding, end = rowPadding, bottom = rowPadding))
             return@GlassGroup
         }
-        checks.forEachIndexed { index, result ->
+        // Problems and notes in full; the passes fold into one row that opens them.
+        val (passed, open) = checks.partition { it.status == CheckStatus.PASS }
+        var showPassed by rememberSaveable { mutableStateOf(initialPassedOpen) }
+        Checks.sorted(open).forEachIndexed { index, result ->
             if (index > 0) GroupDivider()
             CheckLine(result, actions)
+        }
+        if (passed.isNotEmpty()) {
+            if (open.isNotEmpty()) GroupDivider()
+            SettingsRow(pluralStringResource(R.plurals.carlink_diag_checks_passed, passed.size, passed.size),
+                icon = R.drawable.carlink_ic_check_circle_filled, onClick = { showPassed = !showPassed }, role = Role.Button,
+                value = stringResource(if (showPassed) R.string.carlink_diag_checks_hide else R.string.carlink_diag_checks_show))
+            if (showPassed) passed.forEach { result ->
+                GroupDivider()
+                CheckLine(result, actions)
+            }
         }
         Spacer(Modifier.height(8.dp))
     }
@@ -802,4 +834,14 @@ private fun DiagnosticsPhonePreview() {
     CarLinkTheme(profile = UiProfile.HANDHELD) {
         DiagnosticsContent(DiagnosticsUi(LinkState.Idle, null, null, previewChecks, emptyList()), PreviewActions)
     }
+}
+
+/** This device, then every phone CarLink holds facts about ([com.carlink.core.detect.KnownPhones.allFacts]). */
+private fun detectedDevices(context: android.content.Context): List<DetectedDevice> {
+    val host = com.carlink.core.detect.HostFacts.read(context)
+    val phones = com.carlink.core.detect.KnownPhones(context).allFacts().map { (address, facts) ->
+        DetectedDevice(facts.name?.value ?: facts.modelLabel() ?: address, facts.lines() + "Id: " + address)
+    }
+    return listOf(DetectedDevice("This device: ${host.kind.name.lowercase().replace('_', ' ')} (${host.confidence.name.lowercase()} confidence)",
+        host.evidence)) + phones
 }

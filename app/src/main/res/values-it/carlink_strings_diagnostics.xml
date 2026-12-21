@@ -92,6 +92,9 @@
     <string name="carlink_diag_notif_ok">Notifiche consentite</string>
     <string name="carlink_diag_notif_missing">Notifiche non consentite</string>
     <string name="carlink_diag_notif_body">CarLink usa una notifica per segnalare che un telefono è pronto.</string>
+    <string name="carlink_diag_privacy_ok">Accesso a microfono e fotocamera attivo</string>
+    <string name="carlink_diag_privacy_off">Accesso a microfono o fotocamera disattivato</string>
+    <string name="carlink_diag_privacy_body">Android blocca i telefoni via USB se questi interruttori delle Impostazioni rapide sono spenti. Attivali, poi ricollega.</string>
     <string name="carlink_diag_overlay_ok">Visualizzazione sopra altre app consentita</string>
     <string name="carlink_diag_overlay_missing">Visualizzazione sopra altre app non consentita</string>
     <string name="carlink_diag_overlay_body">Permette a CarLink di aprire CarPlay o Android Auto quando un telefono si connette in background.</string>
@@ -103,6 +106,9 @@
     <string name="carlink_diag_usb_missing">Host USB non supportato</string>
     <string name="carlink_diag_usb_missing_body">Questo dispositivo non può collegare telefoni via cavo. Usa il wireless.</string>
     <string name="carlink_diag_p2p_ok">Wi-Fi Direct supportato</string>
+    <string name="carlink_diag_p2p_skipped">Wi-Fi Direct è saltato su questa autoradio</string>
+    <string name="carlink_diag_p2p_skipped_body">L’autoradio si è riavviata due volte mentre un telefono si collegava via Wi-Fi Direct, quindi Automatico non usa più Wi-Fi Direct da %1$s. Un aggiornamento firmware lo riattiva da solo.</string>
+    <string name="carlink_diag_p2p_try_again">Riprova Wi-Fi Direct</string>
     <string name="carlink_diag_p2p_missing">Wi-Fi Direct non supportato</string>
     <string name="carlink_diag_p2p_missing_body">Le connessioni wireless richiedono un hotspot.</string>
     <string name="carlink_diag_avc_ok">Decoder H.264 hardware</string>
@@ -205,9 +211,9 @@
     <string name="carlink_about_lic_apache_name">Apache License 2.0</string>
     <string name="carlink_about_lic_apache">Material Symbols, AndroidX, Jetpack Compose, Material Components, Kotlin, Conscrypt, ZXing, JmDNS, DexMaker, Shizuku API e libsu.</string>
     <string name="carlink_about_lic_others">Ogni libreria conserva le proprie note originali. L’elenco completo delle dipendenze è nei file di build dei sorgenti.</string>
-    <string name="carlink_about_credit_diplay">Motore CarPlay di shihabal3amri, basato su xcertplay di shilapi, che cita LIVI e Showcase per la ricerca sul protocollo.</string>
     <string name="carlink_about_credit_tronica_name" translatable="false">Tronica</string>
     <string name="carlink_about_credit_tronica">Ottimizzazioni e stabilità del sistema.</string>
+    <string name="carlink_about_credit_diplay">Motore CarPlay di shihabal3amri, basato su xcertplay di shilapi, che cita LIVI e Showcase per la ricerca sul protocollo.</string>
     <string name="carlink_about_credit_diauto">Motore Android Auto di shihabal3amri. Fork indipendente di Open Headunit e dei suoi collaboratori.</string>
     <string name="carlink_about_credit_openheadunit_name" translatable="false">Open Headunit</string>
     <string name="carlink_about_credit_openheadunit">In precedenza Headunit Revived. © 2025 André Rinas e collaboratori.</string>
@@ -218,6 +224,7 @@
     <string name="carlink_about_credit_symbols_name" translatable="false">Material Symbols</string>
     <string name="carlink_about_credit_symbols">Icone Google, Apache License 2.0.</string>
     <string name="carlink_diag_phones">Telefoni</string>
+    <string name="carlink_diag_detected">Rilevato</string>
     <string name="carlink_diag_phones_empty_title">Nessuna connessione registrata</string>
     <string name="carlink_diag_phones_empty_body">La cronologia appare dopo la prima connessione di ogni telefono, con frequenza di successo, tempi ed errori.</string>
     <string name="carlink_diag_phone_attempts">%1$s · %2$d connessioni riuscite su %3$d</string>
@@ -268,4 +275,10 @@
     <string name="carlink_diag_clear_cancel">Annulla</string>
     <string name="carlink_diag_clear_done">Dati diagnostici eliminati</string>
     <string name="carlink_diag_clear_failed">Impossibile eliminare i dati diagnostici</string>
+    <plurals name="carlink_diag_checks_passed">
+        <item quantity="one">%d controllo superato</item>
+        <item quantity="other">%d controlli superati</item>
+    </plurals>
+    <string name="carlink_diag_checks_show">Mostra</string>
+    <string name="carlink_diag_checks_hide">Nascondi</string>
 </resources>

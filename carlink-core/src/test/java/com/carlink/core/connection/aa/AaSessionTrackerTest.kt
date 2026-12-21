@@ -1,4 +1,4 @@
-package com.carlink.core.connection.aa
+﻿package com.carlink.core.connection.aa
 
 import com.andrerinas.openheadunit.HostIntegration.EngineEvent
 import com.carlink.core.connection.AdapterEvent
@@ -54,6 +54,8 @@ class AaSessionTrackerTest {
         t.event(EngineEvent.FIRST_VIDEO_FRAME)
         assertEquals(listOf(AdapterEvent.Restart("the screen turned portrait")),
             t.event(EngineEvent.ORIENTATION_CHANGED, "picture=1920x1080;screen=portrait"))
+        assertEquals(listOf(AdapterEvent.Restart("the projection window changed shape")),
+            t.event(EngineEvent.ORIENTATION_CHANGED, "cause=window-shape"))
     }
 
     @Test fun aStateReportWithAFrameAlsoConnects() {
@@ -183,9 +185,28 @@ class AaSessionTrackerTest {
     }
 
     @Test fun wifiOffAndLocationOffAreBlocked() {
-        assertEquals(FailureReason.BLOCKED, wireless().event(EngineEvent.WIFI_OFF).failure().reason)
-        assertEquals(FailureReason.BLOCKED, wireless().event(EngineEvent.BSSID_UNRESOLVED, "location=off").failure().reason)
-        assertEquals(FailureReason.BLOCKED, wireless().event(EngineEvent.BLUETOOTH_UNAVAILABLE, "cause=off").failure().reason)
+        assertEquals(FailureReason.WIFI_OFF, wireless().event(EngineEvent.WIFI_OFF).failure().reason)
+        assertEquals(FailureReason.LOCATION_OFF, wireless().event(EngineEvent.BSSID_UNRESOLVED, "location=off").failure().reason)
+        assertEquals(FailureReason.BLUETOOTH_OFF, wireless().event(EngineEvent.BLUETOOTH_UNAVAILABLE, "cause=off").failure().reason)
+        assertEquals(FailureReason.BLOCKED, wireless().event(EngineEvent.BLUETOOTH_UNAVAILABLE, "cause=permission").failure().reason)
+    }
+
+    @Test fun aScreenThatIsOffIsNotThePhoneNotAnswering() {
+        val t = wireless()
+        assertEquals(listOf(AdapterEvent.HostDeferred(true)), t.onScreen(false, now))
+        assertEquals(emptyList<AdapterEvent>(), t.onScreen(false, now))
+        // Far past the answer deadline: no blame while the screen is off.
+        assertEquals(emptyList<AdapterEvent>(), t.after(limits.acceptTimeoutMillis * 3))
+        assertEquals(listOf(AdapterEvent.HostDeferred(false)), t.onScreen(true, now))
+        // The phone's clocks start at the wake.
+        assertEquals(emptyList<AdapterEvent>(), t.after(limits.acceptHintMillis - 1))
+        assertTrue(t.after(limits.acceptTimeoutMillis).any { it is AdapterEvent.Failed })
+    }
+
+    @Test fun theScreenGoingOffLaterDoesNotTouchALiveSession() {
+        val t = wireless()
+        t.state(P.CONNECTION_TRANSPORT_STARTED, firstFrame = true)
+        assertEquals(emptyList<AdapterEvent>(), t.onScreen(false, now))
     }
 
     @Test fun p2pOwnedElsewhereIsAWifiSetupFailureAnotherPathCanAvoid() {
@@ -411,6 +432,18 @@ class AaSessionTrackerTest {
         assertEquals(com.carlink.core.core.LinkProblem.HEAD_UNIT_SERVER_STUCK, failure.reason.toLinkProblem())
     }
 
+    @Test fun aStuckHeadUnitServerFailsEvenAfterTheEngineReportedConnecting() { // #162
+        val t = self()
+        t.state(P.CONNECTION_CONNECTING)
+        assertEquals(FailureReason.HEAD_UNIT_SERVER_STUCK,
+            t.event(EngineEvent.HEAD_UNIT_SERVER_STUCK, "endpoint=127.0.0.1:5277;count=3").failure().reason)
+    }
+
+    @Test fun aStuckReportDuringAPictureIsIgnored() {
+        val t = self()
+        t.state(P.CONNECTION_TRANSPORT_STARTED, firstFrame = true)
+        assertEquals(emptyList<AdapterEvent>(), t.event(EngineEvent.HEAD_UNIT_SERVER_STUCK, "endpoint=127.0.0.1:5277;count=1"))
+    }
     @Test fun selfModeWaitsWithoutTimeoutAndFailsOnADrop() {
         val t = self()
         assertEquals(emptyList<AdapterEvent>(), t.after(limits.acceptTimeoutMillis + 1))

@@ -38,7 +38,10 @@ val UpdateState.showsDialog: Boolean
         this is UpdateState.NeedsPermission || this is UpdateState.Installing || this is UpdateState.Failed ||
         this is UpdateState.UpToDate || this is UpdateState.CheckFailed
 
-/** Why an update did not install. The downloaded file is deleted in every case. */
+/**
+ * Why an update did not install. The downloaded file is deleted in every case but [keepsApk]: an
+ * install that did not finish leaves the checked APK for [UpdateController.installManually].
+ */
 enum class UpdateError(val canRetry: Boolean) {
     DOWNLOAD(true),
     CHECKSUM_MISSING(true),
@@ -49,7 +52,14 @@ enum class UpdateError(val canRetry: Boolean) {
     WRONG_SIGNER(false),
     INSTALL(true),
     INSTALL_CANCELLED(true),
+    ;
+
+    val keepsApk: Boolean get() = this == INSTALL || this == INSTALL_CANCELLED
 }
+
+/** The dialog offers "Install manually" (the checked APK is kept in these states). */
+val UpdateState.offersManualInstall: Boolean
+    get() = this is UpdateState.Installing || (this is UpdateState.Failed && error.keepsApk)
 
 private fun VerifyFailure.toError(): UpdateError = when (this) {
     VerifyFailure.CHECKSUM_MISMATCH -> UpdateError.CHECKSUM_MISMATCH
@@ -150,7 +160,8 @@ class UpdateController(
     /** Close an answer or a failure. */
     fun dismiss() {
         when (_state.value) {
-            UpdateState.UpToDate, is UpdateState.CheckFailed, is UpdateState.Failed -> show(UpdateState.Idle)
+            UpdateState.UpToDate, is UpdateState.CheckFailed -> show(UpdateState.Idle)
+            is UpdateState.Failed -> { deleteVerified(); show(UpdateState.Idle) }
             // Android's install screen is up (or never came); closing ours leaves the decision there.
             is UpdateState.Installing -> show(UpdateState.Idle)
             is UpdateState.Available -> later()
@@ -166,7 +177,16 @@ class UpdateController(
             else -> null
         } ?: return
         if (job?.isActive == true) return
-        val file = File(downloadDir, ReleaseRepo.apkName(release.version))
+        // Each attempt gets its own file. A cancelled attempt's thread can sit in a blocking read
+        // for up to the read timeout and then deletes its file; with one shared name it deleted the
+        // file of the attempt the driver started after Cancel, which then failed as unreadable.
+        val file = try {
+            newDownloadFile(release)
+        } catch (e: IOException) {
+            log("download failed: ${e.message}")
+            fail(release, UpdateError.DOWNLOAD, null, e.message)
+            return
+        }
         show(UpdateState.Downloading(release, 0L, release.apkSize.takeIf { it > 0 }))
         job = scope.launch {
             try {
@@ -180,6 +200,8 @@ class UpdateController(
                 var lastPercent = -1L
                 withContext(io) {
                     http.download(release.apkUrl, file, isCancelled = { !context.isActive }) { bytes, total ->
+                        // A cancelled attempt still reading must not move the next attempt's bar.
+                        if (!context.isActive) return@download
                         val percent = if (total != null && total > 0) bytes * 100 / total else bytes / (512 * 1024)
                         if (percent != lastPercent) {
                             lastPercent = percent
@@ -200,17 +222,34 @@ class UpdateController(
                 installOrAsk(release, file)
             } catch (cancelled: CancellationException) {
                 file.delete()
+                log("download cancelled")
                 throw cancelled
             } catch (_: DownloadCancelledException) {
                 file.delete()
+                log("download cancelled")
             } catch (e: IOException) {
+                // A cancelled attempt blocked in a read (download or checksum) ends with the read
+                // timeout, not DownloadCancelledException. It must not fail the attempt the driver
+                // started after Cancel, nor delete that attempt's verified file.
+                if (!isActive) {
+                    file.delete()
+                    log("download cancelled")
+                    return@launch
+                }
                 log("download failed: ${e.message}")
                 fail(release, UpdateError.DOWNLOAD, file, e.message)
             }
         }
     }
 
-    /** Cancel a download or a pending permission; the offer stays open. */
+    /** A new, unique file in [downloadDir] for one download attempt (named after the release, ending in .apk). */
+    private fun newDownloadFile(release: ReleaseInfo): File {
+        downloadDir.mkdirs()
+        val prefix = ReleaseRepo.apkName(release.version).removeSuffix(".apk") + "-"
+        return File.createTempFile(prefix, ".apk", downloadDir)
+    }
+
+    /** Cancel a download, an install waiting for the session to end, or a pending permission; the offer stays open. */
     fun cancel() {
         val release = when (val s = _state.value) {
             is UpdateState.Downloading -> s.release
@@ -227,10 +266,32 @@ class UpdateController(
     /** Opens Android's "Install unknown apps" page; the install continues when Home resumes. */
     fun openInstallPermission() = installer.openInstallPermissionSettings()
 
+    /**
+     * "Install manually": opens the kept, checked APK in Android's own installer screen. Some head
+     * units block PackageInstaller sessions silently, so the automatic install never shows a screen.
+     */
+    fun installManually() {
+        val release = when (val s = _state.value) {
+            is UpdateState.Installing -> s.release
+            is UpdateState.Failed -> s.release.takeIf { s.error.keepsApk }
+            else -> null
+        } ?: return
+        val file = verifiedFile?.takeIf { it.isFile } ?: return
+        if (installer.openForManualInstall(file)) {
+            log("manual install: opened ${file.name}")
+        } else {
+            log("manual install: no app opened ${file.name}")
+            fail(release, UpdateError.INSTALL, null, "no app opened the file")
+        }
+    }
+
     fun resumeAfterPermission() {
         val waiting = _state.value as? UpdateState.NeedsPermission ?: return
         val file = verifiedFile ?: return
         if (!installer.canInstall()) return
+        // Home resumes often: an install already waiting (for the session to end) is the only one.
+        // A second job would install twice, or fail visibly after Cancel had deleted the file.
+        if (job?.isActive == true) return
         job = scope.launch { installOrAsk(waiting.release, file) }
     }
 
@@ -242,12 +303,12 @@ class UpdateController(
         awaitSessionQuiet()
         show(UpdateState.Installing(release))
         try {
+            // The file stays until Android answers: when its install screen never comes, it is what
+            // "Install manually" opens.
             withContext(io) { installer.install(file) }
-            // The session holds its own copy now.
-            deleteVerified()
         } catch (e: IOException) {
             log("install failed: ${e.message}")
-            fail(release, UpdateError.INSTALL, file, e.message)
+            fail(release, UpdateError.INSTALL, null, e.message)
         }
     }
 
@@ -263,14 +324,14 @@ class UpdateController(
             InstallStatus.WaitingForUser -> Unit
             // Usually not seen: Android stops CarLink to replace it.
             InstallStatus.Success -> { deleteVerified(); show(UpdateState.Idle) }
-            InstallStatus.Aborted -> fail(installing.release, UpdateError.INSTALL_CANCELLED, verifiedFile)
-            is InstallStatus.Failure -> fail(installing.release, UpdateError.INSTALL, verifiedFile, status.message)
+            InstallStatus.Aborted -> fail(installing.release, UpdateError.INSTALL_CANCELLED, null)
+            is InstallStatus.Failure -> fail(installing.release, UpdateError.INSTALL, null, status.message)
         }
     }
 
     private fun fail(release: ReleaseInfo, error: UpdateError, file: File?, detail: String? = null) {
         file?.delete()
-        deleteVerified()
+        if (!error.keepsApk) deleteVerified()
         show(UpdateState.Failed(release, error, detail))
     }
 

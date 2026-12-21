@@ -43,6 +43,29 @@ class AaSessionSettingsTest {
         assertEquals(false, values(transport = Transport.USB, path = null).values["auto-connect-last-session"])
     }
 
+    @Test fun theSessionsExperimentsReachTheEngineAndNeverLinger() {
+        val none = values().values
+        assertEquals(emptySet<String>(), none[AaSessionSettings.PERF_ON_KEY])
+        assertEquals("session=0 exp=none", none[AaSessionSettings.PERF_TOKEN_KEY])
+        val session = com.carlink.core.perf.PerfSession(7, listOf(
+            com.carlink.core.perf.PerfDecision("aa-example-on", com.carlink.core.perf.PerfVariant.TREATMENT, "ab"),
+            com.carlink.core.perf.PerfDecision("aa-example-gated", com.carlink.core.perf.PerfVariant.CONTROL, "gated: API 28 < 29")))
+        val v = AaSessionSettings.values(base, Transport.USB, null, VehicleProfile.GENERIC, "My Car", 320, perf = session).values
+        assertEquals(setOf("aa-example-on"), v[AaSessionSettings.PERF_ON_KEY])
+        assertEquals("session=7 exp=aa-example-on=on(ab),aa-example-gated=off(gated: API 28 < 29)", v[AaSessionSettings.PERF_TOKEN_KEY])
+    }
+
+    @Test fun automaticDayNightFollowsTheStereoLightsWhereItReportsThem() {
+        fun night(dayNight: com.carlink.core.settings.DayNight, lights: Boolean) = AaSessionSettings.values(
+            base.copy(dayNight = dayNight), Transport.USB, null, VehicleProfile.GENERIC, "My Car", 320, stereoLights = lights,
+        ).values["night-mode"]
+        assertEquals("sunrise/sunset", 0, night(com.carlink.core.settings.DayNight.AUTOMATIC, lights = false))
+        assertEquals("DiAuto's CAR_SIGNAL", 6, night(com.carlink.core.settings.DayNight.AUTOMATIC, lights = true))
+        assertEquals("a fixed choice wins", 1, night(com.carlink.core.settings.DayNight.DAY, lights = true))
+        assertEquals(3, night(com.carlink.core.settings.DayNight.SCHEDULE, lights = true))
+        assertEquals(com.andrerinas.openheadunit.utils.Settings.NightMode.CAR_SIGNAL.value, 6)
+    }
+
     @Test fun theModuleRouteReachesTheEngineOnlyForWirelessSessions() {
         val key = com.andrerinas.openheadunit.connection.ExternalBtTransportPolicy.HOST_ROUTE_KEY
         val blink = com.andrerinas.openheadunit.connection.ExternalBtTransportPolicy.Route.BLINK
@@ -114,7 +137,7 @@ class AaSessionSettingsTest {
         assertEquals(30, v["fps-limit"])
         assertEquals(0, v["dpi-pixel-density"])
         for ((size, percent) in listOf(InterfaceSize.SMALL to 100, InterfaceSize.MEDIUM to 135, InterfaceSize.LARGE to 165, InterfaceSize.EXTRA_LARGE to 200)) {
-            val sized = values(settings = base.copy(interfaceSize = size)).values
+            val sized = values(settings = base.copy(androidAutoSize = size)).values
             assertEquals(0, sized["dpi-pixel-density"])
             assertEquals(percent, sized[AaSessionSettings.SIZE_PERCENT_KEY])
         }
@@ -161,15 +184,42 @@ class AaSessionSettingsTest {
             resumeMusic = true)).values
         assertEquals(-50, v["media-volume-offset"])
         // Android Auto's speech channel carries the directions (and the Assistant); its system channel the chimes.
-        assertEquals(100, v["assistant-volume-offset"])
-        assertEquals(100, v["navigation-volume-offset"])
+        // Boosts go through CarLink's soft-clipping hook, not DiAuto's flat clip.
+        assertEquals(0, v["assistant-volume-offset"])
+        assertEquals(0, v["navigation-volume-offset"])
+        assertEquals(6, v[AaSessionSettings.NAVIGATION_BOOST_KEY])
+        assertEquals(0, v[AaSessionSettings.MEDIA_BOOST_KEY])
+        assertEquals(12, values(UnifiedSettings(navigationLevelDb = 12)).values[AaSessionSettings.NAVIGATION_BOOST_KEY])
         assertEquals(9, v[AaSessionSettings.MIC_GAIN_KEY])
         assertEquals(true, v[AaSessionSettings.RESUME_MUSIC_KEY])
         val normal = values().values
-        for (key in listOf("media-volume-offset", "assistant-volume-offset", "navigation-volume-offset", AaSessionSettings.MIC_GAIN_KEY)) {
+        for (key in listOf("media-volume-offset", "assistant-volume-offset", "navigation-volume-offset", AaSessionSettings.MIC_GAIN_KEY,
+            AaSessionSettings.MEDIA_BOOST_KEY, AaSessionSettings.NAVIGATION_BOOST_KEY)) {
             assertEquals("every session writes $key", 0, normal[key])
         }
         assertEquals(false, normal[AaSessionSettings.RESUME_MUSIC_KEY])
+    }
+
+    /** The switcher's Custom size (#83): Android Auto's own percent. */
+    @Test fun customSizeUsesItsPercent() {
+        val v = values(UnifiedSettings(androidAutoSize = InterfaceSize.CUSTOM, customSizePercent = 150)).values
+        assertEquals(150, v[AaSessionSettings.SIZE_PERCENT_KEY])
+        assertEquals(false, v.containsKey("dpi-pixel-density")) // an Advanced DPI still wins
+    }
+
+    @Test fun carPlaysSizeDoesNotReachAndroidAuto() { // #97
+        val v = values(UnifiedSettings(interfaceSize = InterfaceSize.LARGE, androidAutoSize = InterfaceSize.SMALL)).values
+        assertEquals(100, v[AaSessionSettings.SIZE_PERCENT_KEY])
+    }
+
+    @Test fun joyingStreamsUseDiAutosCarVolumeGroups() {
+        val v = AaSessionSettings.values(base, Transport.USB, null, VehicleProfile.GENERIC, "My Car", 320,
+            audioStreams = mapOf("NAVIGATION" to 4, "ASSISTANT" to 7, "PHONE" to 2)).values
+        assertEquals(true, v["car-volume-groups"])
+        assertEquals(4, v["car-navi-stream"])
+        assertEquals(7, v["car-voice-stream"])
+        // Other stereos: DiAuto's own values stay.
+        assertEquals(false, values().values.containsKey("car-volume-groups"))
     }
 
     @Test fun headUnitServerUsesTheEnginesDiscoveryMode() { // #70

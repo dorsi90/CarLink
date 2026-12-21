@@ -799,6 +799,15 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
+                // CarLink: with predictive back (targetSdk 33+, Android 13+) Back comes here, never through
+                // dispatchKeyEvent, so a learned Back-to-Back (#72) must be routed to the phone here too.
+                if (commManager.connectionState.value is CommManager.ConnectionState.TransportStarted && // CarLink
+                    ProjectionKeyPolicy.shouldRouteBackKeyToProjection(cachedKeyCodes, KeyEvent.KEYCODE_BACK)) { // CarLink
+                    val now = android.os.SystemClock.uptimeMillis() // CarLink
+                    commManager.sendKey(KeyEvent.KEYCODE_BACK, true, now, "projection") // CarLink
+                    commManager.sendKey(KeyEvent.KEYCODE_BACK, false, now, "projection") // CarLink
+                    return // CarLink
+                } // CarLink
                 showExitDialog()
             }
         })
@@ -1592,6 +1601,14 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
         return super.dispatchTouchEvent(ev)
     }
 
+    /**
+     * CarLink: the surface this instance last gave the decoder, handed back in [onDestroy].
+     * The watchdog may pass a fresh wrapper of the TextureView's SurfaceTexture, so this can
+     * differ from the view's own surface; that is fine, onDestroy only needs what the decoder holds.
+     * Main thread only.
+     */
+    private var ownSurface: android.view.Surface? = null
+
     override fun onSurfaceCreated(surface: android.view.Surface) {
         AppLog.i("[UI_DEBUG] [AapProjectionActivity] onSurfaceCreated")
         // Decoder configuration is now in onSurfaceChanged
@@ -1601,6 +1618,7 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
         AppLog.i("[UI_DEBUG] [AapProjectionActivity] onSurfaceChanged. Actual surface dimensions: width=$width, height=$height")
         isSurfaceSet = true
         postOrientationCheck() // CarLink: a rotation that rebuilt the activity (CarLink #31)
+        ownSurface = surface // CarLink: handed back in onDestroy, see there
 
         videoDecoder.setSurface(surface)
         // A surface arriving inside a cycle's own gap must not strand the pending gain.
@@ -1685,11 +1703,13 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
         AppLog.i("[AapProjectionActivity] onConfigurationChanged: ${newConfig.screenWidthDp}x${newConfig.screenHeightDp}dp, orientation=${newConfig.orientation}")
-        postOrientationCheck() // CarLink
+        scheduleShapeCheck()
+        postOrientationCheck() // CarLink: CarLink #31, see postOrientationCheck
     }
 
     private fun scheduleShapeCheck() {
         watchdogHandler.removeCallbacks(shapeCheckRunnable)
+        if (HeadUnitScreenConfig.turning()) return // CarLink: a turning screen follows by margins, never a new session
         watchdogHandler.postDelayed(shapeCheckRunnable, SessionShapePolicy.SETTLE_MS)
     }
 
@@ -1709,7 +1729,6 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
      *  - Kill-on-disconnect and Self Mode, which end for good on any disconnect.
      */
     private fun redrawIfReshaped() {
-        if (HeadUnitScreenConfig.turning()) return // CarLink: turning screens update margins live.
         // The window itself, which is what split screen changes. Not the area left to draw in:
         // that also shrinks by insets, and by half the window while the keyboard is up.
         val width: Int
@@ -1755,14 +1774,11 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
                     rememberSurface(HeadUnitScreenConfig.getUsableWidth(), HeadUnitScreenConfig.getUsableHeight())
                 }
                 redrawingForShape = true
-                // CarLink owns session restarts in the hosted engine.
+                // CarLink: a host that runs the sessions restarts this one itself (counted as no loss).
                 if (com.andrerinas.openheadunit.HostIntegration.onEngineEvent != null) {
                     com.andrerinas.openheadunit.HostIntegration.engineEvent(this,
-                        com.andrerinas.openheadunit.HostIntegration.EngineEvent.ORIENTATION_CHANGED,
-                        "cause=window-shape")
-                } else {
-                    commManager.disconnect(sendByeBye = true, isUserExit = false)
-                }
+                        com.andrerinas.openheadunit.HostIntegration.EngineEvent.ORIENTATION_CHANGED, "cause=window-shape")
+                } else commManager.disconnect(sendByeBye = true, isUserExit = false)
             }
             else -> AppLog.i(
                 "[AapProjectionActivity] The window is ${settled.canvas} and wants ${settled.resolution}, the session is " +
@@ -1792,16 +1808,16 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
         // instance's surface teardown is framework-ordered after its onDestroy, and for the GLES
         // backend one main-looper post later still, so it lands after the new instance's
         // setSurface. Acting on it then would release video focus for a stream the new instance
-        // is rendering and stop a decoder that was just rebuilt. All surface ownership changes
-        // happen on the main thread, so this read cannot race the send below.
-        if (!videoDecoder.isCurrentSurface(surface)) {
+        // is rendering and stop a decoder that was just rebuilt. CarLink: detach in the same
+        // operation that checks ownership, before the frame thread can restart on this surface.
+        if (ownSurface === surface) ownSurface = null // CarLink
+        if (!videoDecoder.stopAndDetachIfCurrentSurface(surface)) { // CarLink
             AppLog.i("SurfaceCallback: onSurfaceDestroyed for a stale surface - ignoring. Surface: $surface")
             return
         }
         AppLog.i("SurfaceCallback: onSurfaceDestroyed. Surface: $surface")
         isSurfaceSet = false
         commManager.send(VideoFocusEvent(gain = false, unsolicited = false))
-        videoDecoder.stopIfCurrentSurface(surface, DecoderStopPolicy.REASON_SURFACE_DESTROYED)
     }
 
 
@@ -1924,6 +1940,7 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
 
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (HostIntegration.hostKey?.invoke(event) == true) return true // CarLink: the host's own key
         val action = event.action
         if (action != KeyEvent.ACTION_DOWN && action != KeyEvent.ACTION_UP) {
             return super.dispatchKeyEvent(event)
@@ -1955,16 +1972,15 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
         commManager.sendKey(keyCode, isPress, null, "key-broadcast")
     }
 
-    // CarLink: on USB, retain the host's orientation recovery and its accessory re-enumeration.
+    // CarLink: Android Auto agrees the picture size once per session, so a screen that settles in the
+    // other orientation shows a stretched picture with misplaced touches (CarLink #31). Tell the
+    // host, which reconnects in the new orientation; 1.5 s lets a rotation finish first. Checked on
+    // a configuration change and on a new surface, as a rotation can also rebuild this activity.
     private fun postOrientationCheck() {
         watchdogHandler.removeCallbacks(orientationSettledCheck)
         // CarLink: a turning screen moves Android Auto by margins; a turn is not a new session.
         if (HeadUnitScreenConfig.turning()) { postTurnMargins(); return }
-        if (!commManager.isWirelessSession && com.andrerinas.openheadunit.HostIntegration.onEngineEvent != null) {
-            watchdogHandler.postDelayed(orientationSettledCheck, 1500)
-        } else {
-            scheduleShapeCheck()
-        }
+        watchdogHandler.postDelayed(orientationSettledCheck, 1500)
     }
 
     // CarLink: the margins last announced to the phone on a turning screen.
@@ -2058,6 +2074,22 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
         performanceExecutor.shutdownNow()
         AppLog.i("AapProjectionActivity.onDestroy called. isFinishing=$isFinishing")
         App.isPiPActive = false
+        // CarLink: a TextureView tears its surface down only after onDestroy, when the callback is
+        // already removed below, so the decoder kept rendering into an abandoned BufferQueue (codec
+        // errors, a forced restart, keyframe cycling with no screen). Hand the surface back first;
+        // a relaunched instance that already owns the decoder is skipped by the compare-and-stop.
+        // CarLink: atomic hand-back. Stop + detach in one critical section, then tell the
+        // phone there is no screen so it stops sending video.
+        ownSurface?.let { s ->
+            runCatching {
+                if (videoDecoder.stopAndDetachIfCurrentSurface(s)) {
+                    isSurfaceSet = false
+                    commManager.send(VideoFocusEvent(gain = false, unsolicited = false))
+                    AppLog.i("onDestroy: handed back surface $s")
+                }
+            }.onFailure { AppLog.w("onDestroy: surface hand-back failed: $it") }
+        }
+        ownSurface = null
         // On a singleTask relaunch the new instance's onCreate runs before this old instance's
         // onDestroy, so it has already registered its own view callback and decoder listeners.
         // Deregister only what still belongs to this instance, or the teardown of the old

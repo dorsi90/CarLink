@@ -33,6 +33,7 @@
     <string name="carlink_update_error_install_cancelled">Installazione annullata.</string>
     <string name="carlink_update_try_again">Riprova</string>
     <string name="carlink_update_close">Chiudi</string>
+    <string name="carlink_update_install_manually">Installa manualmente</string>
     <string name="carlink_update_ok">OK</string>
     <string name="carlink_update_check_failed_title">Verifica aggiornamenti non riuscita</string>
     <string name="carlink_about_updates">Aggiornamenti</string>

@@ -8,6 +8,7 @@ import com.carlink.core.engine.AndroidAutoSettings
 import com.shilapi.xcertplay.AirPlayPersistence
 import com.shilapi.xcertplay.CarPlayDock
 import com.shilapi.xcertplay.UsbChargingCurrent
+import com.shilapi.xcertplay.airplay.AirPlayDisplaySettings
 
 /** Where an Advanced or Lab setting appears (the same categories as the Essentials). */
 enum class SettingsCategory { CONNECTION, DISPLAY, SOUND, NAVIGATION, CAR, GENERAL }
@@ -25,11 +26,19 @@ data class SettingOption(val value: String, val label: String)
 
 sealed class Control {
     class Toggle(val read: (EngineAccess) -> Boolean, val write: (EngineAccess, Boolean) -> Unit) : Control()
+    /**
+     * [offList] labels a value outside [options] that is still valid (the switcher's Custom size saves any
+     * width), or returns null for one that is not; such a value is shown, kept and restored as it is.
+     */
     class Choice(
         val options: List<SettingOption>,
         val read: (EngineAccess) -> String,
         val write: (EngineAccess, String) -> Unit,
-    ) : Control()
+        val offList: ((String) -> String?)? = null,
+    ) : Control() {
+        /** The label of [value], or null when it is neither an option nor a valid [offList] value. */
+        fun labelOf(value: String): String? = options.firstOrNull { it.value == value }?.label ?: offList?.invoke(value)
+    }
 }
 
 /** One engine-specific setting, edited natively in CarLink (design/REBUILD_PLAN.md "Advanced"). */
@@ -90,19 +99,33 @@ private fun aaToggle(key: String, default: Boolean) =
 private fun aaIntChoice(key: String, default: Int, options: List<SettingOption>) =
     Control.Choice(options, { it.aaInt(key, default).toString() }, { access, value -> access.putAa(key, value.toInt()) })
 
+/** 10 mm steps where the presets sit (#83: the sweet spot was between Large's 150 and Medium's 180 mm), wider above. */
+private val widthOptions = ((120..200 step 10) + listOf(220, 250, 300, 350, 400)).map {
+    SettingOption(it.toString(), when (it) { 120 -> "120 mm (largest)"; 400 -> "400 mm (smallest)"; else -> "$it mm" })
+}
+
+/**
+ * Any other width DiPlay stores: the switcher's Custom size saves widths between the options (e.g. 235 mm). DiPlay
+ * snaps every saved width to its 5 mm grid within its range, so only a value that survives that is a width.
+ */
+private fun customWidthLabel(value: String): String? = value.toIntOrNull()
+    ?.takeIf { AirPlayDisplaySettings.sanitizeWidthPhysicalMm(it) == it }?.let { "$it mm" }
+
 /** Android audio stream choices DiPlay accepts (0 = by usage, otherwise a legacy stream type). */
 private val audioStreams = options(0 to "Automatic", 3 to "Media", 4 to "Alarm", 5 to "Notification", 1 to "System", 10 to "Accessibility")
 
 /**
  * The curated engine settings (from the full inventories of both engines). Unsafe or
- * firmware-specific options (cluster geometry, ADB-only vehicle data, identity) stay out.
+ * firmware-specific options (cluster geometry, ADB-only vehicle data, identity) stay out. The one
+ * exception is the battery: Settings › Car › Share battery (BYD, issue #115) is a
+ * first-class CarLink setting that drives DiPlay's `battery_to_iphone` and Android Auto's EV routing.
  */
 object AdvancedSettings {
     val all: List<AdvancedSetting> = listOf(
         // ---------- CarPlay: display ----------
         AdvancedSetting("cp_scale", Engine.CARPLAY, SettingsCategory.DISPLAY, Tier.ADVANCED,
             "Resolution", "Picture size relative to the screen. Higher is sharper and works the head unit harder.",
-            Applies.NEXT_CONNECTION, carPlayIntChoice(options(50 to "50 %", 75 to "75 %", 100 to "100 %", 125 to "125 %", 150 to "150 %"),
+            Applies.NEXT_CONNECTION, carPlayIntChoice(options(50 to "50%", 75 to "75%", 100 to "100%", 125 to "125%", 150 to "150%"),
                 AirPlayPersistence::loadDisplayScalePercent, AirPlayPersistence::saveDisplayScalePercent), Overrides.PICTURE),
         AdvancedSetting("cp_fps", Engine.CARPLAY, SettingsCategory.DISPLAY, Tier.ADVANCED,
             "Frame rate", "60 fps is smoother; 30 fps is lighter on older head units.",
@@ -110,8 +133,10 @@ object AdvancedSettings {
                 AirPlayPersistence::loadFps, AirPlayPersistence::saveFps), Overrides.PICTURE),
         AdvancedSetting("cp_width", Engine.CARPLAY, SettingsCategory.DISPLAY, Tier.ADVANCED,
             "Screen width reported to iPhone", "A wider screen makes CarPlay's icons and text smaller.",
-            Applies.NEXT_CONNECTION, carPlayIntChoice(options(120 to "120 mm (largest)", 150 to "150 mm", 180 to "180 mm", 200 to "200 mm", 220 to "220 mm", 250 to "250 mm", 300 to "300 mm", 350 to "350 mm", 400 to "400 mm (smallest)"),
-                AirPlayPersistence::loadWidthPhysicalMm, AirPlayPersistence::saveWidthPhysicalMm), Overrides.INTERFACE_SIZE),
+            Applies.NEXT_CONNECTION, Control.Choice(widthOptions,
+                { AirPlayPersistence.loadWidthPhysicalMm(it.context).toString() },
+                { access, value -> AirPlayPersistence.saveWidthPhysicalMm(access.context, value.toInt()) }, ::customWidthLabel),
+            Overrides.INTERFACE_SIZE),
         AdvancedSetting("cp_dock", Engine.CARPLAY, SettingsCategory.DISPLAY, Tier.ADVANCED,
             "Dock position", "Where CarPlay shows its row of apps.",
             Applies.NEXT_CONNECTION, Control.Choice(
@@ -125,7 +150,9 @@ object AdvancedSettings {
             carPlayToggle(AirPlayPersistence::loadHideBottomBar, AirPlayPersistence::saveHideBottomBar)),
         AdvancedSetting("cp_hevc", Engine.CARPLAY, SettingsCategory.DISPLAY, Tier.ADVANCED,
             "Efficient video (HEVC)", "Sharper picture for the same Wi-Fi bandwidth. Needs a hardware HEVC decoder.",
-            Applies.NEXT_CONNECTION, carPlayToggle(AirPlayPersistence::loadHevcEnabled, AirPlayPersistence::saveHevcEnabled)),
+            // Automatic picture sets it per device (CarPlaySettingsPolicy.map), so an edit makes Picture Custom.
+            Applies.NEXT_CONNECTION, carPlayToggle(AirPlayPersistence::loadHevcEnabled, AirPlayPersistence::saveHevcEnabled),
+            Overrides.PICTURE),
         AdvancedSetting("cp_adapt_pip", Engine.CARPLAY, SettingsCategory.DISPLAY, Tier.ADVANCED,
             "Re-negotiate size in split screen", "Off scales the picture; on asks the iPhone for the new size.",
             Applies.NOW, carPlayToggle(AirPlayPersistence::loadAdaptPipResolution, AirPlayPersistence::saveAdaptPipResolution)),
@@ -164,12 +191,22 @@ object AdvancedSettings {
             Applies.NEXT_CONNECTION, carPlayToggle(AirPlayPersistence::loadMainBufferedAudio) { c, v ->
                 c.getSharedPreferences("xcertplay_airplay", Context.MODE_PRIVATE).edit().putBoolean("main_buffered_audio", v).apply()
             }),
+        // #83, DiPlay #148: on by default (CarPlaySettingsPolicy.apply); off is the way back if directions go silent.
+        AdvancedSetting("cp_clear_prompts", Engine.CARPLAY, SettingsCategory.SOUND, Tier.ADVANCED,
+            "Clear navigation voice over USB", "Asks the iPhone for directions and Siri's replies above phone quality (8 kHz). Turn it off if directions go silent.",
+            Applies.NEXT_CONNECTION, carPlayToggle(AirPlayPersistence::loadSpeechWithout8And16Khz, AirPlayPersistence::saveSpeechWithout8And16Khz)),
         AdvancedSetting("cp_echo", Engine.CARPLAY, SettingsCategory.SOUND, Tier.ADVANCED,
             "Call echo cancellation", "Reduce the echo the other person hears on calls.",
             Applies.NEXT_CONNECTION, carPlayToggle(AirPlayPersistence::loadCallEchoCancellation, AirPlayPersistence::saveCallEchoCancellation)),
         AdvancedSetting("cp_voice", Engine.CARPLAY, SettingsCategory.SOUND, Tier.ADVANCED,
             "Clearer call voices", "Filter road noise from your voice on calls.",
             Applies.NEXT_CONNECTION, carPlayToggle(AirPlayPersistence::loadCallVoiceFilter, AirPlayPersistence::saveCallVoiceFilter)),
+
+        // ZLink's is_cp_mic_force_8k and SpeedPlay's 8/16 kHz recorder (re-headunit-apps zlink.md, speedplay.md):
+        // some stereos' microphones and echo cancellers work only at call rates. DiPlay's own opt-in, USB only.
+        AdvancedSetting("cp_call_rate", Engine.CARPLAY, SettingsCategory.SOUND, Tier.LAB,
+            "Calls at phone-call rate", "Over USB, calls and their microphone use 8 to 32 kHz audio, as stock CarPlay stereos do, instead of 48 kHz. Try it if the other person hears you choppy or robotic; turn it off if a call has no sound.",
+            Applies.NEXT_CONNECTION, carPlayToggle(AirPlayPersistence::loadCallAtCallRate, AirPlayPersistence::saveCallAtCallRate)),
 
         // ---------- CarPlay: connection, car, lab ----------
         AdvancedSetting("cp_p2p_channel", Engine.CARPLAY, SettingsCategory.CONNECTION, Tier.ADVANCED,
@@ -215,7 +252,8 @@ object AdvancedSettings {
             Applies.NEXT_CONNECTION, Control.Choice(options("Auto" to "Automatic", "H.264" to "H.264", "H.265" to "H.265"),
                 { it.aaString("video-codec", "Auto").let { v -> if (v == "H.264" || v == "H.265") v else "Auto" } },
                 // Always the canonical value: DiAuto's own picker stored a translated "Auto".
-                { access, value -> access.putAa("video-codec", value) })),
+                // Automatic picture may pick the codec (AaSessionSettings.putPicture), so an edit makes Picture Custom.
+                { access, value -> access.putAa("video-codec", value) }), Overrides.PICTURE),
         AdvancedSetting("aa_screen_mode", Engine.ANDROID_AUTO, SettingsCategory.DISPLAY, Tier.ADVANCED,
             "Full screen", "How Android Auto uses the screen around the car's bars.",
             Applies.NOW, aaIntChoice("fullscreen-mode", 1, options(1 to "Full screen", 3 to "Full screen, avoid the notch",
@@ -228,7 +266,8 @@ object AdvancedSettings {
             Applies.NEXT_CONNECTION, aaToggle("force-software-decoding", false)),
         AdvancedSetting("aa_view_mode", Engine.ANDROID_AUTO, SettingsCategory.DISPLAY, Tier.LAB,
             "Video surface", "How the picture is drawn on screen.",
-            Applies.NOW, aaIntChoice("view-mode", 1, options(0 to "SurfaceView", 1 to "TextureView", 2 to "OpenGL"))),
+            // Automatic picture may pick SurfaceView (AaSessionSettings.putPicture), so an edit makes Picture Custom.
+            Applies.NOW, aaIntChoice("view-mode", 1, options(0 to "SurfaceView", 1 to "TextureView", 2 to "OpenGL")), Overrides.PICTURE),
         AdvancedSetting("aa_sw_decoder", Engine.ANDROID_AUTO, SettingsCategory.DISPLAY, Tier.LAB,
             "Software decoder", "Which decoder software decoding uses.",
             Applies.NEXT_CONNECTION, aaIntChoice("software-video-decoder", 1, options(0 to "Head unit's own", 1 to "Built-in FFmpeg"))),
@@ -246,6 +285,16 @@ object AdvancedSettings {
         AdvancedSetting("aa_playback_focus", Engine.ANDROID_AUTO, SettingsCategory.SOUND, Tier.ADVANCED,
             "Pause other audio", "Whether the car's own audio pauses while Android Auto plays.",
             Applies.NEXT_CONNECTION, aaIntChoice("playback-focus-mode", 0, options(0 to "Automatic", 1 to "Always", 2 to "Never"))),
+        // #86: DiAuto's audio buffer (AudioTrack size = minimum × this; directions and Assistant are capped at 4×).
+        AdvancedSetting("aa_audio_buffer", Engine.ANDROID_AUTO, SettingsCategory.SOUND, Tier.ADVANCED,
+            "Audio buffer", "How much sound the head unit holds back. Smaller cuts the music's delay; larger stops stutter.",
+            Applies.NEXT_CONNECTION, aaIntChoice("audio-latency-multiplier", 8, options(1 to "1× (shortest delay)", 2 to "2×",
+                4 to "4×", 8 to "8× (default, steadiest)"))),
+        // #86: chunks waiting for the buffer; when full the phone's stream is slowed instead of piling up delay. 0 = unbounded.
+        AdvancedSetting("aa_audio_queue", Engine.ANDROID_AUTO, SettingsCategory.SOUND, Tier.ADVANCED,
+            "Audio queue", "How much sound can wait before it plays. Shorter keeps music in step with the picture.",
+            Applies.NEXT_CONNECTION, aaIntChoice("audio-queue-capacity", 50, options(10 to "10 chunks (shortest delay)",
+                20 to "20 chunks", 50 to "50 chunks (default)", 0 to "Unlimited"))),
         // Music, directions and Assistant volume are CarLink's Sound levels (UnifiedSettings), written each session.
         AdvancedSetting("aa_mic_source", Engine.ANDROID_AUTO, SettingsCategory.SOUND, Tier.ADVANCED,
             "Microphone", "Which microphone Android Auto listens with.",

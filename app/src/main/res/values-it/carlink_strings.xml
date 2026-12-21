@@ -14,10 +14,6 @@
     <string name="carlink_transport_usb_cable">Cavo USB</string>
     <string name="carlink_transport_plugged_in">Collegato (USB)</string>
     <string name="carlink_transport_with_path">%1$s · %2$s</string>
-    <string name="carlink_transport_connected_cable">Connesso tramite cavo</string>
-    <string name="carlink_transport_connected_wireless">Connesso senza fili</string>
-    <string name="carlink_transport_connecting_cable">Connessione tramite cavo</string>
-    <string name="carlink_transport_connecting_wireless">Connessione senza fili</string>
     <string name="carlink_state_on">Attivo</string>
     <string name="carlink_state_off">Disattivo</string>
     <string name="carlink_state_selected">Selezionato</string>

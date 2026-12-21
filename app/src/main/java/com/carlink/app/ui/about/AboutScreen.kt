@@ -37,6 +37,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.carlink.app.R
+import androidx.compose.foundation.clickable
+import com.carlink.app.ui.components.focusRing
 import com.carlink.app.diagnostics.AppInfo
 import com.carlink.app.ui.components.CarLinkMark
 import com.carlink.app.ui.components.CarSheet
@@ -105,7 +107,7 @@ internal data class AboutFacts(
  * Wide windows: identity and source on the start side, the information cards on the end side.
  */
 @Composable
-fun AboutScreen(onBack: () -> Unit) {
+fun AboutScreen(onBack: () -> Unit, labUnlocked: Boolean = true, onUnlockLab: () -> Unit = {}) {
     val context = LocalContext.current
     val facts = remember {
         val (w, h) = AppInfo.screenPixels(context)
@@ -133,7 +135,7 @@ fun AboutScreen(onBack: () -> Unit) {
     }
     AboutContent(facts, onBack,
         updates = AboutUpdatesUi(updater.supported, state, lastCheck, System.currentTimeMillis(), testVersions, latestBetaVersion),
-        updateActions = actions)
+        updateActions = actions, labUnlocked = labUnlocked, onUnlockLab = onUnlockLab)
 }
 
 @Composable
@@ -143,8 +145,15 @@ internal fun AboutContent(
     initialSheet: AboutSheet = AboutSheet.NONE,
     updates: AboutUpdatesUi = previewUpdates,
     updateActions: AboutUpdateActions = NoUpdateActions,
+    labUnlocked: Boolean = true,
+    onUnlockLab: () -> Unit = {},
 ) {
     val dimens = CarLinkTokens.dimens
+    // Seven taps on the version unlock Lab (USER_GUIDE.md); it was a row in Settings › General.
+    var versionTaps by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    val version = VersionTaps(if (labUnlocked) 0 else versionTaps) {
+        if (!labUnlocked && ++versionTaps >= com.carlink.app.ui.settings.LAB_TAPS) { versionTaps = 0; onUnlockLab() }
+    }
     var sheet by rememberSaveable { mutableStateOf(initialSheet) }
     var licenseText by rememberSaveable { mutableStateOf<String?>(null) }
     val openLicenses = { sheet = AboutSheet.LICENSES }
@@ -160,7 +169,7 @@ internal fun AboutContent(
                         .padding(top = 8.dp, bottom = dimens.gutter),
                     verticalArrangement = Arrangement.spacedBy(gap * 1.5f),
                 ) {
-                    Identity(facts, stacked = true)
+                    Identity(facts, stacked = true, version)
                     SourceCard()
                 }
                 Spacer(Modifier.width(dimens.gutter * 1.5f))
@@ -180,7 +189,7 @@ internal fun AboutContent(
                         .padding(horizontal = margin).padding(top = 8.dp, bottom = dimens.gutter * 2),
                     verticalArrangement = Arrangement.spacedBy(gap),
                 ) {
-                    Identity(facts, stacked = false)
+                    Identity(facts, stacked = false, version)
                     Spacer(Modifier.height(4.dp))
                     UpdatesCard(facts, updates, updateActions)
                     InfoCards(facts, openLicenses, openCredits, withLegal = false)
@@ -215,13 +224,26 @@ internal fun AboutContent(
 
 // ---- Identity and source ------------------------------------------------------------------
 
-/** The mark, the name, what it does, and the version as a tag. */
+/** Taps counted on the version so far (0 once Lab is unlocked), and what one more tap does. */
+private class VersionTaps(val taps: Int, val onTap: () -> Unit)
+
+/** The mark, the name, what it does, and the version as a tag (seven taps on it unlock Lab). */
 @Composable
-private fun Identity(facts: AboutFacts, stacked: Boolean) {
+private fun Identity(facts: AboutFacts, stacked: Boolean, taps: VersionTaps) {
     val scheme = MaterialTheme.colorScheme
     val version = ltr(stringResource(R.string.carlink_about_version_value, facts.versionName, facts.versionCode))
     val versionTag = @Composable {
-        Tag(stringResource(R.string.carlink_about_version_tag, version), scheme.onSurfaceVariant, R.drawable.carlink_ic_info)
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Box(Modifier.focusRing(androidx.compose.foundation.shape.CircleShape, gap = com.carlink.app.ui.flow.flowSizes.focusGap)
+                .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = taps.onTap)) {
+                Tag(stringResource(R.string.carlink_about_version_tag, version), scheme.onSurfaceVariant, R.drawable.carlink_ic_info)
+            }
+            if (taps.taps >= 2) {
+                val remaining = com.carlink.app.ui.settings.LAB_TAPS - taps.taps
+                Text(androidx.compose.ui.res.pluralStringResource(R.plurals.carlink_settings_lab_taps, remaining, remaining),
+                    style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+            }
+        }
     }
     if (stacked) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp).semantics(mergeDescendants = true) {}) {

@@ -110,8 +110,9 @@ class AaCommandHandlerTest {
     private val events = mutableListOf<Pair<String, String?>>()
     private val acks = mutableListOf<Triple<Long, Boolean, Boolean?>>()
     private var reports = 0
+    private val scheduled = mutableListOf<Pair<Long, Long>>()
     private val handler = AaCommandHandler(engine, monitor, { k, d -> events += k to d },
-        { t, s, g -> acks += Triple(t, s, g) }, { reports++ })
+        { t, s, g -> acks += Triple(t, s, g) }, { reports++ }, { g, d -> scheduled += g to d })
 
     private val phone = "aa:bb:cc:dd:ee:ff"
     private fun actions() = engine.started.map { it.first }
@@ -261,6 +262,45 @@ class AaCommandHandlerTest {
         assertFalse("the next start clears it, so a later exit removes the group", engine.keepGroup)
     }
 
+    @Test fun aDriverDisconnectKeepsTheGroupForTheGraceAndTheTimerRemovesIt() {
+        engine.running = true
+        engine.group = P2pGroupReading(true, "DIRECT-K7-CarLink", true)
+        handler.stop(5L, keepGroup = true, graceMillis = 30_000L)
+        assertEquals(listOf(30_000L), scheduled.map { it.second })
+        assertEquals(0, engine.removals)
+        handler.releaseKeptGroup("grace expired", scheduled.single().first)
+        assertEquals(1, engine.removals)
+        handler.releaseKeptGroup("grace expired", scheduled.single().first)
+        assertEquals("a second firing does nothing", 1, engine.removals)
+    }
+
+    @Test fun theNextWirelessStartWithinTheGraceReusesTheGroupAndCancelsTheTimer() {
+        engine.running = true
+        engine.group = P2pGroupReading(true, "DIRECT-K7-CarLink", true)
+        handler.stop(5L, keepGroup = true, graceMillis = 30_000L)
+        handler.startWireless(phone, VehicleProfile.GENERIC)
+        handler.releaseKeptGroup("grace expired", scheduled.single().first)
+        assertEquals(0, engine.removals)
+    }
+
+    @Test fun aPlainStopDuringTheGraceReleasesTheGroupAtOnce() {
+        engine.running = true
+        engine.group = P2pGroupReading(true, "DIRECT-K7-CarLink", true)
+        handler.stop(5L, keepGroup = true, graceMillis = 30_000L)
+        engine.running = false
+        handler.stop(6L)
+        assertEquals(1, engine.removals)
+        handler.releaseKeptGroup("grace expired", scheduled.single().first)
+        assertEquals("the stale timer is a no-op", 1, engine.removals)
+    }
+
+    @Test fun noGraceIsArmedWhenThereIsNoGroupOfOursToKeep() {
+        engine.running = true
+        engine.group = P2pGroupReading.NONE.copy(name = "DIRECT-zz-Mirror", isOwner = true)
+        handler.stop(5L, keepGroup = true, graceMillis = 30_000L)
+        assertTrue(scheduled.isEmpty())
+    }
+
     @Test fun aServiceThatWillNotStopIsReported() {
         engine.running = true
         engine.stopsWork = false
@@ -351,15 +391,28 @@ class AaCommandHandlerTest {
         assertEquals(AaProtocol.KIND_AOA_SWITCH_FAILED, events.last().first)
     }
 
-    @Test fun anAccessoryThisProcessSwitchedOrAnUnknownDeviceIsLeftToTheEnginesCheck() {
-        handler.startUsb(device(), null, VehicleProfile.GENERIC) // switched here
+    @Test fun anUnknownDeviceIsLeftToTheEnginesCheck() {
+        handler.startUsb(null, null, VehicleProfile.GENERIC)
+        assertEquals(listOf(AapService.ACTION_CHECK_USB), actions())
+        assertEquals(0, engine.switched)
+        assertEquals(0, engine.resets)
+    }
+
+    /**
+     * The receiver builds a new handler for every command, so nothing tells "this process switched
+     * it" apart: a phone found in accessory mode is reset even right after this same handler
+     * switched it (a restart for the interface size, tablet 2026-11-11).
+     */
+    @Test fun anAccessoryFoundAtStartIsResetEvenAfterThisHandlerSwitchedIt() {
+        handler.startUsb(device(), null, VehicleProfile.GENERIC)
+        assertEquals(1, engine.switched)
         engine.accessory = true
+        engine.phoneAfterReset = device()
         engine.started.clear()
         handler.startUsb(device(), null, VehicleProfile.GENERIC)
-        handler.startUsb(null, null, VehicleProfile.GENERIC)
-        assertEquals(listOf(AapService.ACTION_CHECK_USB, AapService.ACTION_CHECK_USB), actions())
-        assertEquals(1, engine.switched)
-        assertEquals(0, engine.resets)
+        assertEquals(1, engine.resets)
+        assertFalse(AapService.ACTION_CHECK_USB in actions()) // no doomed handshake on the old stream
+        assertEquals(2, engine.switched)
     }
 
     @Test fun pokeOnlyAnIdleRunningEngine() {
@@ -397,5 +450,43 @@ class AaCommandHandlerTest {
         handler.startUsb(device(), phone, VehicleProfile.GENERIC)
         handler.startWireless(phone, VehicleProfile.GENERIC)
         assertEquals("a wireless start arms wireless again", false, engine.usbOnly)
+    }
+
+    private var stopAsked = false
+    private val stoppable = AaCommandHandler(engine, monitor, { k, d -> events += k to d },
+        { t, s, g -> acks += Triple(t, s, g) }, { reports++ }, { g, d -> scheduled += g to d }, cancelled = { stopAsked })
+
+    @Test fun aStartIssuedBeforeAStopStartsNothingAndRefusesNothing() {
+        stopAsked = true
+        stoppable.startWireless(phone, VehicleProfile.GENERIC)
+        stoppable.startUsb(device(), phone, VehicleProfile.GENERIC)
+        assertEquals(emptyList<String>(), actions())
+        assertEquals(0, engine.switched)
+        assertTrue("the stopping main process is not told the start was refused", events.none { it.first == AaProtocol.KIND_START_REFUSED })
+    }
+
+    @Test fun aPermissionAnsweredAfterAStopSwitchesNothing() {
+        stopAsked = true
+        stoppable.onUsbPermission(device(), granted = true)
+        stoppable.onUsbPermission(device(), granted = false)
+        assertEquals(0, engine.switched)
+        assertTrue(events.isEmpty())
+    }
+
+    @Test fun aStopTheStartWasWaitingOnEndsItsWaits() {
+        engine.accessory = true
+        engine.permission = false
+        stopAsked = false
+        val before = engine.now()
+        // The stale-accessory wait would run 3 s twice with nobody answering; a stop ends it at once.
+        stopAsked = true
+        stoppable.startUsb(device(), null, VehicleProfile.GENERIC)
+        assertTrue("no waiting once a stop was asked for", engine.now() - before < 1_000)
+    }
+
+    @Test fun theStopEpochCountsEveryStopAsked() {
+        val epoch = monitor.stopEpoch
+        assertEquals(epoch + 1, monitor.noteStopRequested())
+        assertEquals(epoch + 1, monitor.stopEpoch)
     }
 }

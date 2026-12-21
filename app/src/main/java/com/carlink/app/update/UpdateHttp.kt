@@ -137,6 +137,8 @@ fun interface ReleaseSource {
 class GitHubReleaseSource(
     private val http: UpdateHttp,
     private val current: AppVersion,
+    /** `Build.SUPPORTED_ABIS`: picks the per-ABI APK ([ReleaseParser]). */
+    private val abis: List<String> = emptyList(),
     private val testVersions: () -> Boolean = { false },
 ) : ReleaseSource {
     @Volatile var latestBetaVersion: AppVersion? = null
@@ -154,9 +156,9 @@ class GitHubReleaseSource(
             answer.code == 404 -> CheckOutcome.UpToDate
             answer.code !in 200..299 -> CheckOutcome.Failed("HTTP ${answer.code}")
             else -> when (val parsed = if (beta) {
-                latestBetaVersion = ReleaseParser.newestBetaVersion(answer.body)
-                ReleaseParser.newest(answer.body)
-            } else ReleaseParser.parse(answer.body)) {
+                latestBetaVersion = ReleaseParser.newestBetaVersion(answer.body, abis)
+                ReleaseParser.newest(answer.body, abis)
+            } else ReleaseParser.parse(answer.body, abis)) {
                 is ParsedRelease.Unusable -> CheckOutcome.UpToDate
                 is ParsedRelease.Usable ->
                     if (parsed.release.version > current) CheckOutcome.Newer(parsed.release) else CheckOutcome.UpToDate

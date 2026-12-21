@@ -2,6 +2,7 @@ package com.carlink.app.ui.home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -24,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -44,6 +46,7 @@ import com.carlink.app.ui.theme.UiProfile
 import com.carlink.core.core.LinkStage
 import com.carlink.core.core.PhoneKind
 import com.carlink.core.detect.PairedPhone
+import com.carlink.core.detect.PhonesRepository
 
 /** Paired phones: tap to connect (or switch, with a confirmation while another phone projects). */
 @Composable
@@ -61,7 +64,7 @@ internal fun PhonesSheet(ui: HomeUi, actions: HomeActions, onDismiss: () -> Unit
     fun choose(phone: PairedPhone) {
         when {
             phone.kind == PhoneKind.UNKNOWN -> askKind = phone
-            live && phone.name != ui.home.link.phoneName -> confirmSwitch = phone
+            live && !PhonesRepository.isSessionPhone(phone, ui.home.link) -> confirmSwitch = phone
             live -> { actions.returnToProjection(); onDismiss() }
             else -> { actions.connect(phone); onDismiss() }
         }
@@ -72,7 +75,8 @@ internal fun PhonesSheet(ui: HomeUi, actions: HomeActions, onDismiss: () -> Unit
         Spacer(Modifier.height(dimens.gutter))
         // One glass group, rows split by hairlines: the same anatomy as Home's status bar and Settings.
         GlassCard(Modifier.fillMaxWidth(), shape = statusPanelShape(), contentPadding = PaddingValues(0.dp)) {
-            Column {
+            // The wheel comes back to the row it left (after a confirm dialog), as in Settings' lists.
+            Column(Modifier.focusRestorer().focusGroup()) {
                 ui.home.phones.forEachIndexed { index, phone ->
                     if (index > 0) {
                         Box(Modifier.fillMaxWidth().padding(start = dimens.gutter * 2 + dimens.avatarRow, end = dimens.gutter)
@@ -93,7 +97,7 @@ internal fun PhonesSheet(ui: HomeUi, actions: HomeActions, onDismiss: () -> Unit
                             Text(type, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 2)
                             // How this phone can connect now: the running session's transport, plugged in, or wireless.
                             val link = ui.home.link
-                            val current = link.isActive && link.phoneName == phone.name && link.transport != null
+                            val current = link.isActive && PhonesRepository.isSessionPhone(phone, link) && link.transport != null
                             // A wired session's own phone is the plugged-in one of its kind.
                             val sessionKind = when (link.engine) {
                                 com.carlink.core.core.Engine.CARPLAY -> PhoneKind.IPHONE
@@ -103,9 +107,9 @@ internal fun PhonesSheet(ui: HomeUi, actions: HomeActions, onDismiss: () -> Unit
                             val plugged = phone.kind in ui.home.usbKinds &&
                                 !(link.isActive && link.transport == com.carlink.core.core.Transport.USB && phone.kind == sessionKind)
                             val (icon, text) = when {
-                                current -> com.carlink.app.ui.premium.transportIcon(link.transport, ui.network?.path) to
+                                current -> com.carlink.app.ui.premium.transportIcon(link.transport, link.path ?: ui.network?.path) to
                                     stringResource(R.string.carlink_transport_with_path, stringResource(R.string.carlink_home_eyebrow_connected),
-                                        com.carlink.app.ui.premium.transportLabel(link.transport!!, ui.network?.path))
+                                        com.carlink.app.ui.premium.transportLabel(link.transport!!, link.path ?: ui.network?.path))
                                 plugged -> R.drawable.carlink_ic_usb to stringResource(R.string.carlink_transport_plugged_in)
                                 else -> com.carlink.app.ui.premium.transportIcon(com.carlink.core.core.Transport.WIRELESS) to
                                     stringResource(R.string.carlink_transport_wireless)
@@ -116,7 +120,7 @@ internal fun PhonesSheet(ui: HomeUi, actions: HomeActions, onDismiss: () -> Unit
                         }
                         Spacer(Modifier.width(12.dp))
                         // Delete: forget and unpair this phone (asks first).
-                        androidx.compose.material3.IconButton(onClick = { confirmForget = phone }) {
+                        androidx.compose.material3.IconButton(onClick = { confirmForget = phone }, Modifier.size(dimens.minTouch)) {
                             Icon(painterResource(R.drawable.carlink_ic_delete),
                                 stringResource(R.string.carlink_home_forget_title, phone.name), Modifier.size(dimens.iconTertiary),
                                 tint = scheme.onSurfaceVariant)

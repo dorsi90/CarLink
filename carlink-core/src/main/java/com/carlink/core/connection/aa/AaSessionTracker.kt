@@ -134,18 +134,19 @@ internal class AaSessionTracker(
         if (wirelessOnly && !wireless) return emptyList() // the engine also arms wireless during USB sessions (DA§2.3)
         if (kind == EngineEvent.USB_PERMISSION_DENIED.name && wireless) return emptyList()
         return when (kind) {
-            EngineEvent.WIFI_OFF.name -> fail(FailureReason.BLOCKED, "Wi-Fi is off")
+            EngineEvent.WIFI_OFF.name -> fail(FailureReason.WIFI_OFF, "Wi-Fi is off")
             EngineEvent.P2P_OWNED_BY_OTHER.name -> fail(FailureReason.WIFI_SETUP_FAILED, "Wi-Fi Direct is in use by another app")
             // Reported as "phone didn't answer" before: the phone was never given a network (#40).
             EngineEvent.WIFI_DIRECT_GROUP_FAILED.name -> fail(FailureReason.WIFI_SETUP_FAILED,
                 "this screen could not create its Wi-Fi Direct group" + (d["reason"]?.let { " ($it)" } ?: ""))
             EngineEvent.DFS_CHANNEL.name -> { dfsChannel = d["frequency"]; emptyList() }
             EngineEvent.BSSID_UNRESOLVED.name ->
-                if (d["location"] == "off") fail(FailureReason.BLOCKED, "Location is off, so the Wi-Fi Direct address is hidden")
+                if (d["location"] == "off") fail(FailureReason.LOCATION_OFF, "Location is off, so the Wi-Fi Direct address is hidden")
                 else repeatOrFail(++bssidUnresolved, limits.maxBssidUnresolved, FailureReason.WIFI_SETUP_FAILED,
                     "the Wi-Fi Direct address could not be read", now)
             EngineEvent.BLUETOOTH_UNAVAILABLE.name ->
-                fail(FailureReason.BLOCKED, if (d["cause"] == "permission") "Bluetooth permission missing" else "Bluetooth is off")
+                if (d["cause"] == "permission") fail(FailureReason.BLOCKED, "Bluetooth permission missing")
+                else fail(FailureReason.BLUETOOTH_OFF, "Bluetooth is off")
             EngineEvent.EXTERNAL_BLUETOOTH.name ->
                 fail(FailureReason.EXTERNAL_BLUETOOTH, "this unit's Bluetooth is an external module the app cannot reach" +
                     (d["evidence"]?.let { " ($it)" } ?: ""))
@@ -201,13 +202,12 @@ internal class AaSessionTracker(
                 "Android Auto's head unit server is not running (127.0.0.1:5277)")
             // Only Self Mode and the Head unit server path dial 5277. A server that took the connection
             // and stayed silent will not answer again until it is restarted, so stop and say how.
-            EngineEvent.HEAD_UNIT_SERVER_STUCK.name -> if (sessionLive) emptyList() else fail(FailureReason.HEAD_UNIT_SERVER_STUCK,
+            // The engine reports CONNECTING before the handshake, so only a picture means it answered (#162).
+            EngineEvent.HEAD_UNIT_SERVER_STUCK.name -> if (connected) emptyList() else fail(FailureReason.HEAD_UNIT_SERVER_STUCK,
                 "Android Auto's head unit server took the connection and never answered (${d["endpoint"] ?: "5277"})")
-            EngineEvent.ORIENTATION_CHANGED.name -> {
-                val reason = if (d["cause"] == "window-shape") "the projection window changed shape"
-                    else "the screen turned ${d["screen"] ?: ""}".trimEnd()
-                if (sessionLive) listOf(AdapterEvent.Restart(reason)) else emptyList()
-            }
+            EngineEvent.ORIENTATION_CHANGED.name -> if (sessionLive) listOf(AdapterEvent.Restart(
+                if (d["cause"] == "window-shape") "the projection window changed shape"
+                else "the screen turned ${d["screen"] ?: ""}".trimEnd())) else emptyList()
             EngineEvent.SESSION_ENDED.name -> endSession(d["userExit"] == "true", d["clean"] == "true", now)
             AaProtocol.KIND_START_REFUSED -> fail(FailureReason.ENGINE, "Android did not let the Android Auto service start")
             AaProtocol.KIND_AOA_SWITCH_FAILED -> fail(FailureReason.USB, "the phone did not switch to Android Auto over USB")
@@ -230,6 +230,7 @@ internal class AaSessionTracker(
         }
         // Self Mode: SessionManager's whole-attempt backstop decides (it never tears down sooner).
         if (sessionLive || accepted || selfMode) return emptyList()
+        if (screenHeld) return emptyList()
         val waited = now - waitingSince
         if (!wireless) {
             return if (waited >= limits.usbTimeoutMillis)
@@ -331,12 +332,9 @@ internal class AaSessionTracker(
             else -> {
                 if (wireless && wasStable) losses = 0
                 losses++
-                // An unexpected wireless loss is recoverable. LINK_TOO_WEAK is a historical
-                // enum name, not an RSSI measurement; the UI calls it an interrupted projection.
-                val reason = when {
-                    !wireless -> FailureReason.USB
-                    else -> FailureReason.LINK_TOO_WEAK
-                }
+                // An unexpected wireless loss is recoverable. LINK_TOO_WEAK is a historical enum name,
+                // not a signal-strength measurement; Home calls it an interrupted projection.
+                val reason = if (wireless) FailureReason.LINK_TOO_WEAK else FailureReason.USB
                 val detail = when {
                     !wireless -> null
                     timedOut -> timeoutDetail ?: "the Android Auto stream timed out"
@@ -364,6 +362,26 @@ internal class AaSessionTracker(
             }
             listOf(AdapterEvent.Retrying(count, reason))
         }
+
+    /** The screen was off while the phone was being reached: no "phone did not answer" until it wakes. */
+    private var screenHeld = false
+
+    /**
+     * Polled with the screen state. While the screen is off before the phone has answered, the wait
+     * is the screen's, not the phone's ([AdapterEvent.HostDeferred], as CarPlay reports it): the
+     * answer clocks stop, and start again when the screen wakes.
+     */
+    fun onScreen(on: Boolean, now: Long): List<AdapterEvent> = when {
+        terminal -> emptyList()
+        !on && !screenHeld && !sessionLive && !accepted && !connected -> { screenHeld = true; listOf(AdapterEvent.HostDeferred(true)) }
+        on && screenHeld -> {
+            screenHeld = false
+            waitingSince = now
+            hinted = false
+            listOf(AdapterEvent.HostDeferred(false))
+        }
+        else -> emptyList()
+    }
 
     private fun backToWaiting(now: Long) {
         waitingSince = now

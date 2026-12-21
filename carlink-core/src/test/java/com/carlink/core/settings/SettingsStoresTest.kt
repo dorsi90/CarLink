@@ -27,6 +27,7 @@ class SettingsStoresTest {
             homeWifi = WifiDetails("Home \"Net\"", ""),
             picture = Picture.LIGHT,
             interfaceSize = InterfaceSize.CUSTOM,
+            androidAutoSize = InterfaceSize.SMALL,
             dayNight = DayNight.SCHEDULE,
             nightStartMinute = 21 * 60 + 15,
             nightEndMinute = 5 * 60 + 45,
@@ -44,10 +45,26 @@ class SettingsStoresTest {
             resumeMusic = true,
             duckMusicForDirections = false,
             micGainDb = 9,
+            androidAutoBack = false,
         )
         UnifiedSettingsStore(app).save(settings)
         // A new instance reads what the old one wrote.
         assertEquals(settings, UnifiedSettingsStore(app).load())
+    }
+
+    /** First launch: the screen loaded its copy (left) before the stereo reported right; saving that copy is no choice. */
+    @Test fun aCopyLoadedBeforeTheStereoReportedItsSideDoesNotChooseASide() {
+        val store = UnifiedSettingsStore(app)
+        val shown = store.load()
+        assertFalse(shown.rightHandDrive)
+        store.saveStereoDriveSide(true)
+        store.save(shown.copy(showAdvanced = true), shown = shown)
+        assertTrue("the stereo's right side still applies", store.load().rightHandDrive)
+        // The driver picking left from what was shown is a choice, and outlasts the stereo's report.
+        val now = store.load()
+        store.save(now.copy(rightHandDrive = false), shown = now)
+        store.saveStereoDriveSide(true)
+        assertFalse(store.load().rightHandDrive)
     }
 
     @Test fun everyEnumValueRoundTrips() {
@@ -57,6 +74,15 @@ class SettingsStoresTest {
         InterfaceSize.entries.forEach { store.save(UnifiedSettings(interfaceSize = it)); assertEquals(it, store.load().interfaceSize) }
         DayNight.entries.forEach { store.save(UnifiedSettings(dayNight = it)); assertEquals(it, store.load().dayNight) }
         AudioDelay.entries.forEach { store.save(UnifiedSettings(audioDelay = it)); assertEquals(it, store.load().audioDelay) }
+    }
+
+    @Test fun androidAutoStartsWithTheSizeBothEnginesSharedBefore() {
+        app.getSharedPreferences("carlink_unified", Context.MODE_PRIVATE).edit().putString("interface_size", "LARGE").commit()
+        val store = UnifiedSettingsStore(app)
+        assertEquals(InterfaceSize.LARGE, store.load().androidAutoSize)
+        store.save(store.load().withSize(com.carlink.core.core.Engine.ANDROID_AUTO, InterfaceSize.SMALL))
+        assertEquals(InterfaceSize.SMALL, store.load().androidAutoSize)
+        assertEquals(InterfaceSize.LARGE, store.load().interfaceSize)
     }
 
     @Test fun audioDelayFollowsTheMusicBufferAnEarlierVersionSetUntilSaved() {

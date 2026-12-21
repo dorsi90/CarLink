@@ -1,25 +1,33 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
     <string name="carlink_switcher_bubble">Selettore CarLink</string>
-    <string name="carlink_switcher_bubble_action">Apri il selettore del telefono</string>
-    <string name="carlink_switcher_connected_for">Connesso · %1$s</string>
-    <string name="carlink_switcher_switch_title">Cambia telefono</string>
-    <string name="carlink_switcher_no_phones">Nessun altro telefono associato</string>
-    <string name="carlink_switcher_no_phones_hint">Associa un altro telefono nelle impostazioni Bluetooth per selezionarlo qui.</string>
-    <string name="carlink_switcher_switching">Cambio in corso…</string>
-    <string name="carlink_switcher_home">Home di CarLink</string>
-    <string name="carlink_switcher_size_reconnects">La modifica richiede una riconnessione di pochi secondi</string>
+    <string name="carlink_switcher_switch_body">%1$s si fermerà. %2$s si avvia su %3$s.</string>
+    <string name="carlink_switcher_disconnect_title">Scollegare %1$s?</string>
+    <string name="carlink_switcher_disconnect_body">Indicazioni e musica si fermano. La connessione automatica si mette in pausa per 10 minuti.</string>
+    <plurals name="carlink_switcher_phones">
+        <item quantity="one">%d telefono</item>
+        <item quantity="other">%d telefoni</item>
+    </plurals>
+    <string name="carlink_switcher_picture_size">Dimensione immagine</string>
+    <string name="carlink_switcher_stereo_apps">App dell’autoradio</string>
+    <string name="carlink_switcher_stereo_apps_value">Launcher</string>
+    <string name="carlink_switcher_open">Apri</string>
+    <string name="carlink_switcher_open_carlink">Apri CarLink</string>
+    <string name="carlink_switcher_reconnecting">Riconnessione</string>
+    <string name="carlink_switcher_step_of">Passaggio %1$d di %2$d</string>
+    <string name="carlink_switcher_picture_stopped">L’immagine si è fermata</string>
+    <string name="carlink_switcher_smaller">Più piccolo</string>
+    <string name="carlink_switcher_larger">Più grande</string>
+    <string name="carlink_switcher_size_hint">Cambia l’immagine ora. Il telefono disegna %1$s più grande o più piccolo.</string>
+    <string name="carlink_switcher_size_pending">Salvato. Questa dimensione richiede una nuova connessione; l’immagine mantiene la sua dimensione fino ad allora.</string>
+    <string name="carlink_switcher_size_reconnect">Riconnetti con la nuova dimensione</string>
     <string name="carlink_switcher_size_upright">In verticale, Android Auto si ferma a %1$s</string>
-    <string name="carlink_switcher_next_connection">La sessione attuale mantiene la connessione.</string>
-    <string name="carlink_switcher_close">Chiudi</string>
+    <string name="carlink_switcher_size_percent">%1$d%%</string>
     <string name="carlink_switcher_back">Indietro</string>
+    <string name="carlink_switcher_plugged_in">Telefono collegato</string>
+    <string name="carlink_switcher_prompt_body">%1$s — %2$s. %3$s si fermerà.</string>
     <string name="carlink_switcher_not_now">Non ora</string>
     <string name="carlink_switcher_phone_fallback">il nuovo telefono</string>
-    <string name="carlink_switcher_night">Modalità notte</string>
     <string name="carlink_switcher_dimmer">Oscuramento</string>
     <string name="carlink_switcher_dimmer_off">Disattivo</string>
-    <string name="carlink_switcher_dimmer_level">Livello %1$d</string>
-    <string name="carlink_switcher_stereo_home">Autoradio</string>
-    <string name="carlink_switcher_stereo_home_value">Schermata iniziale</string>
-    <string name="carlink_switcher_night_next">La modalità notte si applica dalla prossima connessione, l’oscuramento subito.</string>
 </resources>

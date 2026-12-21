@@ -3,6 +3,7 @@ package com.carlink.core.connection.aa
 import android.content.Context
 import android.os.Bundle
 import com.andrerinas.openheadunit.connection.ExternalBtTransportPolicy
+import com.carlink.core.connection.CarPlaySettingsPolicy
 import com.carlink.core.connection.PictureChoice
 import com.carlink.core.connection.PicturePolicy
 import com.carlink.core.core.Transport
@@ -13,6 +14,7 @@ import com.carlink.core.settings.InterfaceSize
 import com.carlink.core.settings.Picture
 import com.carlink.core.settings.UnifiedSettings
 import com.carlink.core.settings.VehicleProfile
+import com.carlink.core.settings.WheelAction
 import com.carlink.core.settings.WheelKeys
 import com.carlink.core.settings.WifiEnvironment
 import com.carlink.core.settings.WirelessPath
@@ -34,11 +36,14 @@ data class AaSessionValues(val values: Map<String, Any>, val problem: String? = 
  * The wake-poke targets (`auto-start-bt-macs`) are set by the ":aa" receiver at start.
  */
 object AaSessionSettings {
+    private const val BACK = android.view.KeyEvent.KEYCODE_BACK
+
     /**
      * @param panelDensityDpi the head unit's own density, which scales Android Auto's interface.
      * @param wifi the car's Wi-Fi right now; Same Wi-Fi needs its client interface and the router's BSSID.
      * @param moduleRoute the stereo's Bluetooth module route the driver opted into (DeviceEnvironment.moduleRoute).
      * @param bydHeadUnit this screen is a BYD DiLink head unit ([VehicleProfile.detect]), not just set to the BYD brand.
+     * @param stereoLights an FYT/Joying stereo reports its headlights ([com.carlink.core.connection.HeadUnitSignals]).
      */
     fun values(
         settings: UnifiedSettings,
@@ -51,6 +56,9 @@ object AaSessionSettings {
         picture: PictureChoice = PicturePolicy.ENGINE_DEFAULTS,
         moduleRoute: ExternalBtTransportPolicy.Route? = null,
         bydHeadUnit: Boolean = profile == VehicleProfile.BYD_DILINK,
+        stereoLights: Boolean = false,
+        audioStreams: Map<String, Int> = emptyMap(),
+        perf: com.carlink.core.perf.PerfSession? = null,
     ): AaSessionValues {
         var problem: String? = null
         val values = buildMap<String, Any> {
@@ -93,7 +101,8 @@ object AaSessionSettings {
             // turned screen reports ORIENTATION_CHANGED and SessionManager reconnects (issue #31).
             put("screen-orientation", 0)
             put("night-mode", when (settings.dayNight) {
-                DayNight.AUTOMATIC -> 0 // sunrise/sunset
+                // The stereo's headlight signal (DiAuto's CAR_SIGNAL reads Settings.System car_mode), else sunrise/sunset.
+                DayNight.AUTOMATIC -> if (stereoLights) 6 else 0
                 DayNight.DAY -> 1
                 DayNight.NIGHT -> 2
                 DayNight.SCHEDULE -> 3
@@ -104,14 +113,35 @@ object AaSessionSettings {
             put("gps-navigation", settings.sendCarLocation)
             // The learned steering-wheel buttons, in DiAuto's own keymap (logical-physical), which
             // CommManager.sendKey applies to every key route. CarLink owns the keymap: always written.
-            put("key-codes", WheelKeys.diAutoKeyCodes(settings.wheelKeys))
+            // Back mapped to itself makes AapProjectionActivity send it to the phone instead of opening
+            // its exit menu (ProjectionKeyPolicy, #72); the two-finger edge swipe still opens the menu.
+            // A learned Back button owns Back's entry (one physical key per logical key), so "Back to the phone" adds none then.
+            put("key-codes", WheelKeys.diAutoKeyCodes(settings.wheelKeys) +
+                if (settings.androidAutoBack && WheelAction.BACK !in settings.wheelKeys) setOf("$BACK-$BACK") else emptySet())
+            // The learned "CarLink controls" button: ":aa" hands it to CarLink's switcher instead of the phone (0 = none).
+            put(CONTROLS_KEY, settings.wheelKeys[WheelAction.CARLINK] ?: 0)
             // Sound levels as DiAuto's own offsets. Android Auto's speech channel (DiAuto's "assistant")
             // carries the spoken directions as well as the Assistant, and its system channel (DiAuto's
             // "navigation") the prompts' chimes, so both follow the navigation level. Calls are not
             // Android Auto audio (they go over Bluetooth hands-free), so the call level has nothing here.
-            put("media-volume-offset", AudioLevels.aaOffsetPercent(settings.mediaLevelDb))
-            put("assistant-volume-offset", AudioLevels.aaOffsetPercent(settings.navigationLevelDb))
-            put("navigation-volume-offset", AudioLevels.aaOffsetPercent(settings.navigationLevelDb))
+            // Cuts only: DiAuto clips a boost flat and stops at +6 dB, so boosts go through CarLink's
+            // playback hook (AaEngineHooks, AudioLevels.scalePcm16's soft clip), up to +12 dB for directions.
+            put("media-volume-offset", AudioLevels.aaOffsetPercent(settings.mediaLevelDb.coerceAtMost(0)))
+            put("assistant-volume-offset", AudioLevels.aaOffsetPercent(settings.navigationLevelDb.coerceAtMost(0)))
+            put("navigation-volume-offset", AudioLevels.aaOffsetPercent(settings.navigationLevelDb.coerceAtMost(0)))
+            put(MEDIA_BOOST_KEY, settings.mediaLevelDb.coerceAtLeast(0))
+            put(NAVIGATION_BOOST_KEY, settings.navigationLevelDb.coerceAtLeast(0))
+            // A stereo that sorts sources by stream type (Joying, QzdHeadUnit.audioStreams): directions and the
+            // Assistant on its navigation and voice streams through DiAuto's car volume groups. Elsewhere untouched.
+            audioStreams["NAVIGATION"]?.let {
+                put("car-volume-groups", true)
+                put("car-navi-stream", it)
+                put("car-voice-stream", audioStreams["ASSISTANT"] ?: -1)
+            }
+            // The session's performance experiments, decided in the main process (docs/perf/LEDGER.md);
+            // always written, so no session inherits the last one's.
+            put(PERF_ON_KEY, perf?.decisions?.filter { it.on }?.map { it.key }?.toSet() ?: emptySet<String>())
+            put(PERF_TOKEN_KEY, perf?.let { "session=${it.number} ${it.token()}" } ?: "session=0 exp=none")
             put(MIC_GAIN_KEY, settings.micGainDb)
             put(RESUME_MUSIC_KEY, settings.resumeMusic)
             // The engine's Bluetooth route for mode 3 (design/EXTERNAL_BLUETOOTH.md). A wireless
@@ -193,8 +223,9 @@ object AaSessionSettings {
         }
         // Small and Large scale the Automatic density, which already fits this screen: scaling the
         // panel's own density made Large 2.4x Medium on a 320 dpi tablet whose Automatic is 160.
-        put(SIZE_PERCENT_KEY, sizePercent(settings.interfaceSize))
-        if (settings.interfaceSize != InterfaceSize.CUSTOM) put("dpi-pixel-density", 0)
+        put(SIZE_PERCENT_KEY, if (settings.androidAutoSize == InterfaceSize.CUSTOM) settings.customSizePercent
+            else sizePercent(settings.androidAutoSize))
+        if (settings.androidAutoSize != InterfaceSize.CUSTOM) put("dpi-pixel-density", 0)
     }
 
     /** Interface size as a percentage of the Automatic density (Custom: Advanced owns the DPI). */
@@ -248,7 +279,15 @@ object AaSessionSettings {
 
     /** DiAuto preferences read by CarLink's hooks in ":aa" (AaEngineHooks): microphone gain in dB, resume music. */
     const val MIC_GAIN_KEY = "carlink-mic-gain-db"
+    const val MEDIA_BOOST_KEY = "carlink-media-boost-db"
+    /** The physical key code learned as [WheelAction.CARLINK], read in ":aa" at each key press; 0 when none. */
+    const val CONTROLS_KEY = "carlink-controls-key"
+    const val NAVIGATION_BOOST_KEY = "carlink-navigation-boost-db"
     const val RESUME_MUSIC_KEY = "carlink-resume-music"
+
+    /** The experiments on for this session (string set) and the session's PERF token, read in ":aa" ([AaEngineHooks.refreshExperiments]). */
+    const val PERF_ON_KEY = "carlink-perf-on"
+    const val PERF_TOKEN_KEY = "carlink-perf-token"
 
     /**
      * The largest interface size (percent of Small) Android Auto can show on a turning screen of
@@ -262,6 +301,9 @@ object AaSessionSettings {
     }
 
     /** The sizes that show larger than the one before them when Android Auto allows at most [maxPercent]. */
+    /** The switcher's Custom size range for Android Auto, percent of the Automatic density. */
+    val CUSTOM_PERCENT_RANGE = 50..300
+
     fun sizesThatGrow(maxPercent: Int): List<InterfaceSize> {
         val steps = listOf(InterfaceSize.SMALL, InterfaceSize.MEDIUM, InterfaceSize.LARGE, InterfaceSize.EXTRA_LARGE)
         return steps.filterIndexed { i, _ -> i == 0 || sizePercent(steps[i - 1]) < maxPercent }

@@ -54,6 +54,7 @@ import com.carlink.app.ui.theme.UiProfile
 import com.carlink.app.update.ReleaseNotes
 import com.carlink.app.update.UpdateError
 import com.carlink.app.update.UpdateState
+import com.carlink.app.update.offersManualInstall
 
 /** What the update dialog's buttons do (UpdateController in the app, no-ops in the gallery). */
 interface UpdateDialogActions {
@@ -61,6 +62,7 @@ interface UpdateDialogActions {
     fun download() {}
     fun cancel() {}
     fun openSettings() {}
+    fun installManually() {}
     fun dismiss() {}
 }
 
@@ -69,7 +71,8 @@ interface UpdateDialogActions {
  * card over a dim scrim (like the switch prompt). Update offers wait until the projection is idle.
  */
 @Composable
-fun UpdateDialog(state: UpdateState, installedVersion: String, actions: UpdateDialogActions, modifier: Modifier = Modifier) {
+fun UpdateDialog(state: UpdateState, installedVersion: String, actions: UpdateDialogActions, modifier: Modifier = Modifier) =
+    com.carlink.app.ui.flow.FlowMaterial {
     val dimens = CarLinkTokens.dimens
     val scheme = MaterialTheme.colorScheme
     val car = CarLinkTokens.profile == UiProfile.CAR
@@ -135,7 +138,11 @@ fun UpdateDialog(state: UpdateState, installedVersion: String, actions: UpdateDi
                     stringResource(R.string.carlink_update_installing_title, state.release.version.toString()), null,
                     stringResource(R.string.carlink_update_installing_body), fraction = null,
                     icon = R.drawable.carlink_ic_system_update,
-                ) { GlassButton(stringResource(R.string.carlink_update_close), actions::dismiss) }
+                ) {
+                    GlassButton(stringResource(R.string.carlink_update_close), actions::dismiss)
+                    Spacer(Modifier.width(if (car) 16.dp else 12.dp))
+                    GlassButton(stringResource(R.string.carlink_update_install_manually), actions::installManually)
+                }
                 is UpdateState.NeedsPermission -> {
                     Header(R.drawable.carlink_ic_lock, scheme.primary, stringResource(R.string.carlink_update_permission_title),
                         stringResource(R.string.carlink_update_version, state.release.version.toString()), null)
@@ -150,7 +157,10 @@ fun UpdateDialog(state: UpdateState, installedVersion: String, actions: UpdateDi
                     Spacer(Modifier.height(dimens.gutter))
                     Body(errorText(state.error, state.detail))
                     val close = stringResource(R.string.carlink_update_close) to actions::dismiss
-                    if (state.error.canRetry) {
+                    if (state.offersManualInstall) {
+                        Buttons(inner, primary = stringResource(R.string.carlink_update_install_manually) to actions::installManually,
+                            secondary = listOf(stringResource(R.string.carlink_update_try_again) to actions::download, close))
+                    } else if (state.error.canRetry) {
                         Buttons(inner, primary = stringResource(R.string.carlink_update_try_again) to actions::download,
                             secondary = listOf(close))
                     } else {

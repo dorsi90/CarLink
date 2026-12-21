@@ -34,7 +34,7 @@ add wireless for your stereo, tap **Share log** in Diagnostics and
 of module it is. Details: [design/EXTERNAL_BLUETOOTH.md](../design/EXTERNAL_BLUETOOTH.md).
 
 **Trying wireless Android Auto through the stereo's module (experimental).** Settings ›
-Connection › **Show advanced** › **Wireless through the stereo's Bluetooth module (experimental)**
+Connection › **Advanced** › **Wireless through the stereo's Bluetooth module (experimental)**
 (shown only on such stereos) lets Android Auto talk to the phone through the stereo's own module
 instead. It is off by default and not yet tested on a real stereo. On an FYT stereo, first disable
 the stereo's own **Car Link** app (`com.syu.carlink`) in Android Settings › Apps; CarLink does not
@@ -92,6 +92,13 @@ and add its name and password once (**Add password** on Home), or plug your phon
 **"The wireless link was too weak".** Keep the phone close to the screen and try again, or use a
 cable.
 
+**Wireless CarPlay freezes or stutters for a moment every couple of minutes.** On stereos with
+Google Play services, the Google Location Accuracy setting makes the stereo scan for Wi-Fi
+networks about every 2 minutes, even with nothing to join. On a stereo with one Wi-Fi radio, each
+scan interrupts the wireless link for a moment. On the stereo, open Android's Settings › Location ›
+Location services › **Google Location Accuracy** and turn it off. Location itself stays on, which
+wireless connections need (found by thehijacker, #97).
+
 **The phone has no internet during wireless Android Auto.** Expected: the phone joins the
 screen's Wi-Fi link, which has no internet, so its apps use mobile data. Allow Android Auto to use
 mobile data on the phone.
@@ -108,7 +115,7 @@ CarPlay screen but never send a frame
 ([DiPlay #249](https://github.com/shihabal3amri/DiPlay/issues/249),
 [#975](https://github.com/shihabal3amri/DiPlay/issues/975)). When this happens CarLink shows
 **"Sound but no picture? Turn on Direct video output"**: tap **Turn on and reconnect**. The same
-switch is **Settings › Display › Direct video output** (with **Show advanced**) and applies at the
+switch is **Settings › Display › Resolution, frame rate and video › Direct video output** and applies at the
 next connection. It fixed the picture for some drivers but not all, since the iPhone itself sends
 nothing: if it stays black, try a USB cable, and on the iPhone forget this car in **Settings ›
 General › CarPlay** and connect again. Please report it with the iOS version.
@@ -130,10 +137,10 @@ which hands the stereo a finished video stream, CarLink does all of CarPlay on t
 (decrypting the picture, decoding the sound, drawing the picture), so a weak stereo runs out of
 breath sooner. With **Picture = Automatic** (the default) CarLink already picks the light path on
 such a unit: H.264, the panel's size at 30 fps (at most about 1600×900), and **Direct video
-output**. Try, one at a time, reconnecting after each (Direct video output and Resolution need
-**Show advanced**):
+output**. Try, one at a time, reconnecting after each (Direct video output and Resolution are in
+**Settings › Display › Resolution, frame rate and video**, CarPlay tab):
 
-1. **Settings › Display › Direct video output**: on. It sends the picture straight to the screen
+1. **Direct video output**: on. It sends the picture straight to the screen
    instead of drawing it a second time. If the picture shows artifacts or freezes, turn it off.
 2. **Settings › Display › Picture**: **Light** (75 % of the screen, 30 fps), or **Resolution** 75 %
    or 50 %. Fewer pixels per frame to decrypt and decode.
@@ -176,19 +183,30 @@ to the front (the app opens, the screen wakes), at most once a minute. After **D
 **Cancel**, automatic starts pause until you connect again or for 10 minutes.
 
 **CarLink does not open when I start the car (head unit).** Turn on **Settings › Connection ›
-Start with the car**. CarLink then opens when the stereo boots and when it wakes from sleep at
+Start when the car turns on**. CarLink then opens when the stereo boots and when it wakes from sleep at
 ignition (FYT, GLSX, MediaTek and Microntek/MTCD units that send an "ACC on" signal instead of
 rebooting). Some stereo firmware stops every app that is not on its own list when the ignition
 goes off, so nothing of CarLink is left to wake. The reliable fix is to make CarLink the stereo's
 home screen: press Home, choose CarLink and **Always** (or set it under Android's **Settings ›
 Apps › Default apps › Home app**).
 
+**FYT stereos (UIS7862/8581, "Car Link" built in).** At ignition off the FYT firmware stops every
+app that is not on its own list (CarLink is not), and its power manager then refuses to start an
+app from the boot or "ACC on" signal. What it does do is reopen the app that was **on screen**
+when the ignition went off. So leave CarLink (or CarPlay/Android Auto) in front when you switch
+off, or make CarLink the home screen as above. On FYT, CarLink also asks the stereo's own Car Link
+app to let go of the phone and takes over the stereo's audio source when a session starts, so the
+steering-wheel media buttons go to CarPlay or Android Auto. If wired CarPlay does not start on an
+FYT stereo, report the value of `persist.lsec.iphone_usb` (Settings › About › Report a problem
+includes the stereo model): when it is on, the firmware starts its own iPhone service on every
+iPhone plug.
+
 **Android Auto drops after about 3 minutes on an aftermarket stereo.** A bug in the Android Auto
 app on the phone, fixed by Google in Android Auto 17.4
 ([arenaev.com](https://www.arenaev.com/two_frustrating_android_auto_bugs_are_now_been_fixed-news-6171.php)):
 update Android Auto from the Play Store on the phone.
 
-**Android Auto shows no media controls, only a narrow left rail.** Android Auto draws that reduced layout when the screen gives it less than about 450 dp of height. With **Interface size** on Small, Medium or Large (or Advanced **Pixel density (DPI)** on Automatic), CarLink caps the DPI to keep the full layout. On a lower-resolution screen, Medium and Large may therefore look nearly identical. A DPI entered by hand bypasses this cap; choose a lower DPI if the media controls disappear. Changes made in Settings take effect on the next connection.
+**Android Auto shows no media controls, only a narrow left rail.** Android Auto draws that reduced layout when the screen gives it less than about 450 dp of height. With **Android Auto size** on Medium (or Advanced **Pixel density (DPI)** on Automatic) CarLink lowers the DPI to keep the full layout; a DPI you set yourself (or Small or Large) is sent as is, so pick Medium or a lower DPI.
 
 **Open issue: Android Auto's left sidebar icons stay small.** On a 7-inch, 1280×720 stereo, the
 projected content grows with **Interface size** while the left sidebar icons stay small in the
@@ -226,8 +244,10 @@ itself.
 
 **Share the connection log:**
 
-1. Reproduce it, then open **Settings › General › Diagnostics** and tap **Share log**. The log
-   merges CarPlay, Android Auto and CarLink's own decisions, with addresses hidden.
+1. Reproduce it, then open **Diagnostics** (at the foot of the Settings rail) and tap **Share log**. The log
+   merges CarPlay, Android Auto and CarLink's own decisions, with addresses hidden. It ends with
+   CarLink's own lines from Android's system log (a crash or a freeze shows there), with names,
+   addresses and identifiers hidden and any line that could hold a password left out.
 2. [Open a bug report](https://github.com/dorsi90/CarLink/issues/new/choose) with: the screen
    (head unit or tablet model) and its Android version, the phone and its iOS or Android version,
    CarPlay or Android Auto, USB or wireless (and which wireless method), what you expected and
