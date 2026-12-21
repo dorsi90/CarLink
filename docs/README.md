@@ -18,6 +18,7 @@ The index of CarLink's documentation: what each page covers and who it is for. S
 | Page | What it covers |
 |---|---|
 | [BUILDING.md](BUILDING.md) | Toolchain, build and test commands, CarPlay authentication files, the screenshot gallery, testing on a real device |
+| [维护速查.zh-CN.md](维护速查.zh-CN.md), [诊断发布速查.zh-CN.md](诊断发布速查.zh-CN.md) | 跨会话维护、上游同步、日志、测试与发布速查 |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | The one-APK, two-process design, the modules, where each part of the connection layer lives |
 | [INTEGRATION.md](INTEGRATION.md) | Reusing the backend: the `:carlink-core` library, `CarLinkCore.install`, the host interface, a minimal launcher |
 | [RELEASING.md](RELEASING.md) | Versions, the signing key, `scripts/release.sh`, and what the in-app updater checks |
