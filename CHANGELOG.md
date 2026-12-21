@@ -4,7 +4,7 @@ CarLink's releases, newest first. Versions follow `major.minor.patch`; each one 
 [GitHub](https://github.com/dorsi90/CarLink/releases) with its APK. The text under each version
 is what the in-app update popup shows.
 
-## [Unreleased]
+## [1.0.24] - 2026-12-21
 
 - Integrates original CarLink main through `6cc1d4ed` (2026-12-20): the Flow Pro interface (Home, Settings, Diagnostics, About and the floating switcher), shorter Settings and the new setup, clearer failure screens, steering-wheel button learning and control, battery sharing with the phone, EV routing, ABI-split updates with Install manually, Diagnostics reading more of the CarPlay and system logs, and many connection fixes. The fork keeps the Italian UI, manual updates from `dorsi90/CarLink` with Include Beta versions, holding automatic starts during updates, opt-in diagnostic capture, diagnostic cleanup and the wireless drop trace.
 - Updated the Android Auto engine to DiAuto `e11553c91` (keeping the fork hooks: listener recovery, bounded wake policy, diagnostics capture and recovery). The GitHub report button stays removed from this fork.
