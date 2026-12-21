@@ -62,9 +62,10 @@ notification title while taking upstream's localized notification text and chann
   - `carplay-common`: the classes touched or related to this sync pass (`AppLocaleTest`,
     `CarPlayBonjourDualStackTest`, `ConnectionFailureGuidanceTest`, `CarHotspotFallbackTest`,
     `ReportEvidenceRedactionTest`, `SettingsTranslationsTest`, `CarPlayHostCutoutModeTest`,
-    `NavigationWidgetDistanceTest`, `FrenchTranslationsTest`). The full `carplay-common` suite is
-    very slow on this PC (it was still running after 12+ minutes in `WifiP2pGroupManagerTest` /
-    Robolectric, with no failure recorded); rerun it with extra time when needed.
+    `NavigationWidgetDistanceTest`, `FrenchTranslationsTest`). The full `carplay-common` suite
+    exceeds the 10-minute command window on this PC because Robolectric is slow; the class that was
+    still running, `WifiP2pGroupManagerTest`, was checked alone and passes (39 tests, 0 failed,
+    about 109 s), so it was not a hang. Rerun the full suite with extra time when needed.
   - `carplay-shared`: 2617 tests, 4 failed, 2 skipped — the 3 `AmbientWorkerOwnerLockSymlinkTest`
     cases (Windows cannot create symlinks without Developer Mode/privilege) and the
     timing/loopback flaky `AirPlayAcceptLimitsTest.idleConnectionsFromOneAddressAreCapped` (it had
@@ -84,6 +85,18 @@ The emulator and unit tests cannot prove connection changes. On the user's head 
 USB and wireless CarPlay and Android Auto, the fork's manual update flow, Diagnostics capture
 toggle/clear/share, steering-wheel learning, and the new upstream features (new setup flow,
 failure screens, battery sharing if used). Record what was and was not verified.
+
+- **Android Auto restart on Monday 7 December, 09:00–10:00**: find out why the Android Auto
+  connection restarted during that session. Pull the connection/diagnostic logs (and the head
+  unit's logcat if accessible) for that time window and check whether it was a deliberate reconnect
+  (AapProjectionActivity/window changes, update hold, USB/Wi-Fi drop, engine watchdog) or an
+  external head-unit/USB event.
+- **Rear camera delay in reverse**: when reverse gear is engaged and the head unit switches to the
+  rear camera, the camera image takes several seconds to appear. Measure the delay on the head unit
+  and investigate whether CarLink contributes (activity resume/pause, window focus/size changes,
+  overlay/surface, projection teardown or display mode switch) or whether it is the head unit's
+  camera app, and whether CarLink can speed it up (for example releasing the display faster when
+  the projection loses focus or the car reports reverse).
 
 ## How to continue next time
 
