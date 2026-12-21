@@ -90,8 +90,8 @@ them, and tells you when another projection app is getting in the way.
 - **In-app updates** from GitHub Releases, checked before they are installed.
 - **Car brands.** Pick your make (popular Indian makes, luxury makes, or Other); only BYD changes
   behaviour, turning on the DiLink extras.
-- **Diagnostics and reporting.** Device checks with problems first, a shareable connection log, and
-  **Report on GitHub** (or a QR code to scan with your phone) with the details already filled in.
+- **Diagnostics.** Device checks with problems first, a shareable connection log, a switch for
+  saving diagnostic capture, and a way to clear diagnostic data while keeping settings.
 
 ## Requirements
 
