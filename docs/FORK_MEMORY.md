@@ -86,11 +86,21 @@ USB and wireless CarPlay and Android Auto, the fork's manual update flow, Diagno
 toggle/clear/share, steering-wheel learning, and the new upstream features (new setup flow,
 failure screens, battery sharing if used). Record what was and was not verified.
 
-- **Android Auto restart on Monday 7 December, 09:00–10:00**: find out why the Android Auto
-  connection restarted during that session. Pull the connection/diagnostic logs (and the head
-  unit's logcat if accessible) for that time window and check whether it was a deliberate reconnect
-  (AapProjectionActivity/window changes, update hold, USB/Wi-Fi drop, engine watchdog) or an
-  external head-unit/USB event.
+- **Android Auto restart on Monday 7 December (log analysis done 2026-12-22)**: raw logs were
+  pulled from the radio to `dist/vehicle-logs-2026-12-07/raw/` (ignored by git; `previous.log`,
+  `current.log`, `carlink.log`, `wireless-trace.log`). The session started 08:50:27 on Wi-Fi Direct
+  and was fine until about 09:21, when the inbound link began going quiet for stretches: 09:21:56
+  and 09:22:26 `AapTransport: inbound link quiet` (4.3 s dead in 30 s, 14%; FPS fell from ~29 to
+  14–17), further dips at 09:32 and 09:36 (8–15 FPS), 09:40:57 a 7.4 s gap with 0 FPS, then
+  09:42:34 3 quiet periods in 37 s (16.1 s dead, 43%, longest 8.0 s). At 09:43:14 the picture had
+  been idle 13.4 s and the link silent 12.0 s, so DiAuto declared the connection lost; at
+  09:43:17.962 `AapRead` timed out on the header after 15 s and CarLink stopped/reconnected. There
+  was no user exit (`userExit=false`), no Bluetooth-off or CarLink error: it was a stalled Wi-Fi
+  Direct data stream, not an app crash. Reconnects at 09:43:34 and 09:46:24 were followed by more
+  timeouts (09:46:05 header, 09:46:43 body). App logs cannot say why the Wi-Fi Direct link degraded
+  (RF/interference, phone Wi-Fi power saving or head-unit Wi-Fi chip); that needs phone-side Wi-Fi
+  logs or head-unit Wi-Fi driver/RSSI logs. The downloaded logs are enough to continue on the PC
+  without the radio.
 - **Rear camera delay in reverse**: when reverse gear is engaged and the head unit switches to the
   rear camera, the camera image takes several seconds to appear. Measure the delay on the head unit
   and investigate whether CarLink contributes (activity resume/pause, window focus/size changes,
