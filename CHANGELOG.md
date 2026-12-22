@@ -4,6 +4,11 @@ CarLink's releases, newest first. Versions follow `major.minor.patch`; each one 
 [GitHub](https://github.com/dorsi90/CarLink/releases) with its APK. The text under each version
 is what the in-app update popup shows.
 
+## [1.0.25] - 2026-12-22
+
+- Restores the classic Instrument dial Home as an optional interface. Settings › Display now has **Home screen** with **Flow panels (new)** and **Instrument dial (classic)**; the classic screen keeps Finish setup and every Home action available.
+- Italian: translates the engine-visible session strings (Android Auto exit menu and notifications, CarPlay hints and menus, diagnostics setup messages), adds **Apri CarLink** to Android Auto's exit menu, and restores the English base values for the update dialog. `scripts/check_italian.py` now covers the engine override and theme resources too.
+
 ## [1.0.24] - 2026-12-21
 
 - Integrates original CarLink main through `6cc1d4ed` (2026-12-20): the Flow Pro interface (Home, Settings, Diagnostics, About and the floating switcher), shorter Settings and the new setup, clearer failure screens, steering-wheel button learning and control, battery sharing with the phone, EV routing, ABI-split updates with Install manually, Diagnostics reading more of the CarPlay and system logs, and many connection fixes. The fork keeps the Italian UI, manual updates from `dorsi90/CarLink` with Include Beta versions, holding automatic starts during updates, opt-in diagnostic capture, diagnostic cleanup and the wireless drop trace.
