@@ -101,12 +101,14 @@ failure screens, battery sharing if used). Record what was and was not verified.
   (RF/interference, phone Wi-Fi power saving or head-unit Wi-Fi chip); that needs phone-side Wi-Fi
   logs or head-unit Wi-Fi driver/RSSI logs. The downloaded logs are enough to continue on the PC
   without the radio.
-- **Rear camera delay in reverse**: when reverse gear is engaged and the head unit switches to the
-  rear camera, the camera image takes several seconds to appear. Measure the delay on the head unit
-  and investigate whether CarLink contributes (activity resume/pause, window focus/size changes,
-  overlay/surface, projection teardown or display mode switch) or whether it is the head unit's
-  camera app, and whether CarLink can speed it up (for example releasing the display faster when
-  the projection loses focus or the car reports reverse).
+- **Rear camera delay in reverse (not CarLink; user confirmed 2026-12-22)**: when reverse gear is
+  engaged, the head unit itself takes several seconds to show the rear camera, independently of
+  CarLink. CarLink does not handle reverse gear or the camera, so it cannot speed this up. To
+  narrow it down on the head unit/camera: separate camera start/lock time (black screen immediately,
+  image later: camera powered from the reverse lamp, format/AHD-CVBS mismatch) from reverse trigger
+  or video switch time (projection stays up before switching: CAN adapter setting, direct reverse
+  wire vs CAN, MCU/firmware, head-unit "reverse camera delay/type" setting); keeping the camera
+  powered from ACC via a relay is the usual workaround when the camera boot is the delay.
 
 ## How to continue next time
 
