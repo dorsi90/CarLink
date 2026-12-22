@@ -26,6 +26,7 @@ import com.carlink.app.ui.diagnostics.previewLink
 import com.carlink.app.ui.diagnostics.previewLog
 import com.carlink.core.connection.DETAIL_PHONE_NOT_ANSWERING
 import com.carlink.app.ui.NetworkPreview
+import com.carlink.app.ui.HomeStyle
 import com.carlink.app.ui.home.HomeContent
 import com.carlink.app.ui.home.NetworkSheet
 import com.carlink.app.ui.home.PhonesSheet
@@ -242,6 +243,41 @@ private fun homeEntries(): List<GalleryEntry> = with(HomeFakes) { listOf(
         HomeContent(ui, actions)
         NetworkSheet(ui, actions, onDismiss = {})
     },
+    // Instrument (classic dial) Home, chosen in Settings › Display › Home screen.
+    home("instrument-permission") {
+        HomeContent(ui(permissionsNeeded = true, phones = emptyList()), actions, style = HomeStyle.INSTRUMENT)
+    },
+    home("instrument-ready-no-phone") {
+        HomeContent(ui(phones = emptyList(), network = null), actions, style = HomeStyle.INSTRUMENT)
+    },
+    // Ready with the finish-setup card and the usual-connection line.
+    home("instrument-ready-phone") {
+        HomeContent(ui(phones = listOf(iphone, pixel), network = NetworkPreview(com.carlink.core.settings.WirelessPath.WIFI_DIRECT, ssid = null))
+            .copy(finishCount = 1, usual = com.carlink.app.ui.home.PhoneUsual(5_200, com.carlink.core.settings.WirelessPath.WIFI_DIRECT)),
+            actions, style = HomeStyle.INSTRUMENT)
+    },
+    home("instrument-connecting-steps") {
+        HomeContent(ui(link = connecting(3), phones = listOf(iphoneConnected, pixel),
+            attemptStartedAt = remember { SystemClock.elapsedRealtime() - 6_000 })
+            .copy(usual = com.carlink.app.ui.home.PhoneUsual(5_200, com.carlink.core.settings.WirelessPath.WIFI_DIRECT)),
+            actions, style = HomeStyle.INSTRUMENT)
+    },
+    home("instrument-connected-carplay") {
+        val since = remember { SystemClock.elapsedRealtime() - 754_000 }
+        HomeContent(ui(link = LinkState(LinkStage.CONNECTED, Engine.CARPLAY, Transport.WIRELESS, iphone.name, 4, 4,
+            path = com.carlink.core.settings.WirelessPath.WIFI_DIRECT), phones = listOf(iphoneConnected, pixel), network = sameWifi,
+            connectedSince = since), actions, style = HomeStyle.INSTRUMENT)
+    },
+    home("instrument-failed-no-answer") {
+        HomeContent(ui(link = failed(LinkProblem.PHONE_DID_NOT_ANSWER)), actions, style = HomeStyle.INSTRUMENT)
+    },
+    home("instrument-failed-wifi-off") {
+        HomeContent(ui(link = failed(LinkProblem.WIFI_OFF)), actions, style = HomeStyle.INSTRUMENT)
+    },
+    home("instrument-cable-only-iphone") {
+        HomeContent(ui(stereo = com.carlink.core.detect.StereoBluetooth.EXTERNAL_UNKNOWN,
+            network = NetworkPreview(com.carlink.core.settings.WirelessPath.WIFI_DIRECT, null)), actions, style = HomeStyle.INSTRUMENT)
+    },
 ) }
 
 private fun diagnosticsEntries(): List<GalleryEntry> = listOf(
@@ -341,6 +377,11 @@ private fun settingsEntries(): List<GalleryEntry> = listOf(
     },
     GalleryEntry("settings", "display") {
         SettingsContent(settingsPreviewUi(), SettingsPreviewActions, onBack = {}, startCategory = SettingsCategory.DISPLAY)
+    },
+    // Display › Home screen: Flow panels or the classic Instrument dial.
+    GalleryEntry("settings", "display-home-style") {
+        SettingsContent(settingsPreviewUi().let { it.copy(display = it.display.copy(homeStyle = HomeStyle.INSTRUMENT)) },
+            SettingsPreviewActions, onBack = {}, startCategory = SettingsCategory.DISPLAY, initialItem = 1)
     },
     GalleryEntry("settings", "display-schedule") {
         SettingsContent(settingsPreviewUi(schedule = true), SettingsPreviewActions, onBack = {},

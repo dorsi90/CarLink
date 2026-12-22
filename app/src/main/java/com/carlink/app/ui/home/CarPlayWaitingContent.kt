@@ -83,6 +83,7 @@ object CarPlayWaitingContent {
                     ),
                     actions,
                     ownSheets = false,
+                    style = preferences.homeStyle,
                 )
             }
         }

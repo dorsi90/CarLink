@@ -62,6 +62,15 @@ internal fun failedStep(link: LinkState): Int? {
     return byProblem ?: link.step.takeIf { it in 1..4 }?.minus(1)
 }
 
+/** The four steps on the failed path's line (Bluetooth or cable, handshake, Wi-Fi or link, picture). */
+@Composable
+internal fun failureStepNames(transport: Transport?): List<String> = listOf(
+    stringResource(if (transport == Transport.USB) R.string.carlink_home_fail_step_cable else R.string.carlink_home_fail_step_bluetooth),
+    stringResource(R.string.carlink_home_fail_step_handshake),
+    stringResource(if (transport == Transport.USB) R.string.carlink_home_fail_step_link else R.string.carlink_home_fail_step_wifi),
+    stringResource(R.string.carlink_home_fail_step_picture),
+)
+
 /** A wireless failure on the Bluetooth or handshake step: forgetting the phone and pairing again may clear it. */
 internal fun offersRepair(link: LinkState): Boolean =
     link.transport == Transport.WIRELESS && (failedStep(link) ?: -1) in 0..1 &&

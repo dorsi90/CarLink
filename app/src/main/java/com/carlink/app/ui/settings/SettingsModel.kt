@@ -8,6 +8,7 @@ import androidx.compose.ui.res.stringResource
 import com.carlink.app.R
 import com.carlink.app.ui.ConnectionPrefs
 import com.carlink.app.ui.DisplayPrefs
+import com.carlink.app.ui.HomeStyle
 import com.carlink.app.ui.Route
 import com.carlink.app.ui.theme.ThemeMode
 import com.carlink.app.ui.theme.UiProfileMode
@@ -95,6 +96,8 @@ interface SettingsActions {
     fun setUiProfileMode(mode: UiProfileMode) {}
     fun setInterfaceScale(scale: Float) {}
     fun setRenderingMode(mode: com.carlink.app.ui.theme.RenderingMode) {}
+    /** Home's layout: the classic Instrument dial or the Flow Pro panels. */
+    fun setHomeStyle(style: HomeStyle) {}
     /** Writes one engine value ("true"/"false" or an option value) through [AdvancedSetting.control]. */
     fun setAdvanced(setting: AdvancedSetting, value: String) {}
     fun openBluetoothSettings() {}

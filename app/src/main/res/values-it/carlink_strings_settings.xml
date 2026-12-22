@@ -353,6 +353,11 @@
     <string name="carlink_settings_other_apps_detail">Prende il telefono prima che CarLink possa farlo. Nelle sue info app scegli Disattiva o Arresta.</string>
     <string name="carlink_settings_daynight_projection">CarPlay e Android Auto</string>
     <string name="carlink_settings_appearance_carlink">Schermate di CarLink</string>
+    <string name="carlink_settings_home_style_title">Schermata Home</string>
+    <string name="carlink_settings_home_style_flow">Pannelli Flow (nuova)</string>
+    <string name="carlink_settings_home_style_flow_detail">Barra di stato, frase principale, pannelli informativi e dock. Tutte le funzioni sono disponibili</string>
+    <string name="carlink_settings_home_style_instrument">Quadrante strumentale (classica)</string>
+    <string name="carlink_settings_home_style_instrument_detail">L’aspetto della v1.0.23: quadrante di collegamento, barra di stato e linea dei passaggi. Tutte le funzioni sono disponibili</string>
     <string name="carlink_settings_group_size">Dimensioni</string>
     <string name="carlink_settings_sound_bluetooth_short">Bluetooth dell’auto</string>
     <string name="carlink_settings_levels">Livelli volume</string>

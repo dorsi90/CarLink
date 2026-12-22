@@ -18,6 +18,10 @@
     <!-- How a phone reaches the screen: by cable (USB) or wirelessly (Bluetooth + Wi-Fi). -->
     <string name="carlink_transport_cable">Cable</string>
     <string name="carlink_transport_usb_cable">USB cable</string>
+    <string name="carlink_transport_connected_cable">Connected over USB cable</string>
+    <string name="carlink_transport_connecting_cable">Connecting over USB cable</string>
+    <string name="carlink_transport_connected_wireless">Connected wirelessly</string>
+    <string name="carlink_transport_connecting_wireless">Connecting wirelessly</string>
     <string name="carlink_transport_plugged_in">Plugged in (USB)</string>
     <string name="carlink_transport_with_path">%1$s · %2$s</string>
     <string name="carlink_state_on">On</string>

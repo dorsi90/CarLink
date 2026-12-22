@@ -12,6 +12,10 @@
     <string name="carlink_transport_wireless">Wireless</string>
     <string name="carlink_transport_cable">Cavo</string>
     <string name="carlink_transport_usb_cable">Cavo USB</string>
+    <string name="carlink_transport_connected_cable">Connesso via cavo USB</string>
+    <string name="carlink_transport_connecting_cable">Connessione via cavo USB</string>
+    <string name="carlink_transport_connected_wireless">Connesso in wireless</string>
+    <string name="carlink_transport_connecting_wireless">Connessione wireless</string>
     <string name="carlink_transport_plugged_in">Collegato (USB)</string>
     <string name="carlink_transport_with_path">%1$s · %2$s</string>
     <string name="carlink_state_on">Attivo</string>

@@ -6,6 +6,9 @@ import com.carlink.app.ui.theme.ThemeMode
 import com.carlink.app.ui.theme.UiProfileMode
 import com.carlink.app.update.UpdatePrefs
 
+/** Which Home screen the driver sees: the classic "Instrument" dial or the newer Flow Pro layout. */
+enum class HomeStyle { FLOW, INSTRUMENT }
+
 /**
  * CarLink's own screen preferences. The connection preferences (automatic starts, the driver's
  * pause) are the backend's `settings.CarLinkPreferences`; both live in the same file ("carlink"),
@@ -58,6 +61,11 @@ class UiPreferences(context: Context) : UpdatePrefs {
         get() = prefs.getFloat(KEY_SCALE, 1f)
         set(value) = prefs.edit().putFloat(KEY_SCALE, value).apply()
 
+    /** Home's look: Instrument (the classic link dial) or Flow (the status strip and panels). */
+    var homeStyle: HomeStyle
+        get() = enumOr(prefs.getString(KEY_HOME_STYLE, null), HomeStyle.FLOW)
+        set(value) = prefs.edit().putString(KEY_HOME_STYLE, value.name).apply()
+
     /** Full effects or lite rendering; Automatic picks lite on low-end hardware (ui/theme/RenderingMode.kt). */
     var renderingMode: RenderingMode
         get() = enumOr(prefs.getString(KEY_RENDERING, null), RenderingMode.AUTO)
@@ -86,6 +94,7 @@ class UiPreferences(context: Context) : UpdatePrefs {
         private const val KEY_SETUP_DONE = "setup_done"
         private const val KEY_DEVICE_TYPE = "device_type"
         private const val KEY_FINISH_CARD = "finish_card"
+        private const val KEY_HOME_STYLE = "home_style"
         private const val KEY_LAST_UPDATE_CHECK = "update_last_check"
         private const val KEY_TEST_VERSIONS = "update_test_versions"
     }

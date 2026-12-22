@@ -303,4 +303,13 @@
     <string name="carlink_home_diagnostics_sub">Run the connection checks</string>
     <string name="carlink_home_dock_diagnostics_value">Checks</string>
     <string name="carlink_home_dock_settings_value">All settings</string>
+    <string name="carlink_home_usual">Usually connects in %1$s %2$s</string>
+    <string name="carlink_home_usual_by_path">by %1$s</string>
+    <string name="carlink_home_usual_by_cable">by cable</string>
+    <string name="carlink_home_fail_step_cable">Cable</string>
+    <string name="carlink_home_fail_step_bluetooth">Bluetooth</string>
+    <string name="carlink_home_fail_step_handshake">Handshake</string>
+    <string name="carlink_home_fail_step_link">Link</string>
+    <string name="carlink_home_fail_step_wifi">Wi-Fi</string>
+    <string name="carlink_home_fail_step_picture">Picture</string>
 </resources>

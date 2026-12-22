@@ -7,11 +7,13 @@ root = Path(__file__).resolve().parent.parent
 checked = 0
 for module in ("app", "carlink-core"):
     resources = root / module / "src/main/res"
-    for source in (resources / "values").glob("*strings*.xml"):
+    for source in sorted((resources / "values").glob("*.xml")):
+        originals = {n.attrib["name"]: n for n in ET.parse(source).getroot() if n.tag in ("string", "plurals")}
+        if not originals:
+            continue
         target = resources / "values-it" / source.name
         assert target.is_file(), f"Missing {target}"
-        originals = {n.attrib["name"]: n for n in ET.parse(source).getroot()}
-        translations = {n.attrib["name"]: n for n in ET.parse(target).getroot()}
+        translations = {n.attrib["name"]: n for n in ET.parse(target).getroot() if n.tag in ("string", "plurals")}
         assert originals.keys() == translations.keys(), f"Resource names differ: {source.name}"
         for name, original in originals.items():
             translated = translations[name]

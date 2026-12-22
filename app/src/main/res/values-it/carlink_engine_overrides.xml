@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Italian translations of values/carlink_engine_overrides.xml. Keep every format placeholder. -->
+<resources>
+    <!-- DiPlay: CarPlayHostActivity -->
+    <string name="diplay">CarLink</string>
+    <string name="back_to_diplay">Torna a CarLink</string>
+    <string name="could_not_start_carplay_return_to_diplay_and_check_app_per">Impossibile avviare CarPlay. Torna a CarLink e controlla i permessi dell’app.</string>
+    <string name="allow_nearby_devices_for_diplay_in_the_head_unit_s_app_per">Consenti Dispositivi nelle vicinanze per CarLink nei permessi delle app dell’autoradio.</string>
+    <string name="allow_precise_location_for_diplay_in_the_head_unit_s_app_p">Consenti Posizione precisa per CarLink nei permessi delle app dell’autoradio.</string>
+    <string name="existing_wifi_instructions">Collega l’autoradio e l’iPhone alla stessa rete Wi-Fi esterna nelle impostazioni di sistema. Inserisci qui sotto il nome esatto e la password WPA2; lascia la password vuota solo per una rete aperta. Usa WPA2 oppure la modalità mista WPA2/WPA3 e disattiva l’isolamento client sul router. CarLink mantiene questa connessione Wi-Fi e non crea alcun hotspot.</string>
+    <string name="open_diplay_settings_hint">Durante CarPlay, scorri verso il basso con %1$d dita per aprire il menu CarPlay.</string>
+    <string name="carplay_settings">Menu CarPlay</string>
+    <string name="side_panel_full_screen">Schermo intero</string>
+    <string name="setup_error_auth">I file di autenticazione CarPlay mancano da questa build. La Diagnostica di CarLink (Impostazioni, in fondo alla barra laterale) spiega cosa serve.</string>
+    <!-- DiPlay: dashboard map and the accessibility service shown in system settings -->
+    <string name="cluster_waiting_for_map">CarLink · in attesa della mappa di CarPlay</string>
+    <string name="wheel_key_service_label">Pulsanti al volante CarLink</string>
+    <string name="wheel_key_service_description">Consente a CarLink di usare i pulsanti al volante scelti per ingrandire la mappa CarPlay sul quadro strumenti e per muoversi nella schermata CarPlay. Riceve solo le pressioni dei pulsanti e non legge lo schermo.</string>
+
+    <!-- DiAuto: AapProjectionActivity's exit menu (two-finger swipe from the edge) and its one-time hint -->
+    <string name="exit_dialog_title">Android Auto</string>
+    <string name="exit_dialog_stop">Disconnetti</string>
+    <string name="exit_dialog_background">Passa in background</string>
+    <string name="gesture_hint">Suggerimento: scorri dal bordo sinistro con due dita per aprire il menu Android Auto.</string>
+
+    <!-- DiAuto: AapService notifications -->
+    <string name="notification_service_running">Android Auto è pronto</string>
+    <string name="boot_loop_paused_generic">Questo dispositivo si è riavviato tre volte di fila poco dopo l’avvio di Android Auto wireless da parte di CarLink, quindi stavolta il wireless è stato lasciato spento. USB funziona comunque. Apri CarLink per riattivarlo.</string>
+    <string name="boot_loop_paused_native_wifi_direct">Questo dispositivo si è riavviato tre volte di fila poco dopo l’avvio di Android Auto wireless da parte di CarLink, quindi stavolta il wireless è stato lasciato spento. Su alcune autoradio il chipset Wi-Fi manda in blocco l’intero sistema quando un telefono si unisce a una rete Wi-Fi Direct. Prova l’hotspot dell’auto come metodo wireless. USB funziona comunque.</string>
+</resources>

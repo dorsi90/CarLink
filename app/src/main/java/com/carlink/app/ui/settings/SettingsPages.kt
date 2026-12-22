@@ -3,7 +3,9 @@ package com.carlink.app.ui.settings
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -11,10 +13,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.carlink.app.R
+import com.carlink.app.ui.HomeStyle
 import com.carlink.app.ui.Route
 import com.carlink.app.ui.flow.flowColors
 import com.carlink.app.ui.flow.flowSizes
@@ -187,6 +194,26 @@ private fun LazyListScope.displayPage(ui: SettingsUi, actions: SettingsActions, 
             GroupDivider()
             // The settings power users change (resolution, 60 fps, HEVC, interface width), one tap away.
             LinkRow(stringResource(R.string.carlink_settings_picture_more), openAdvanced, stringResource(R.string.carlink_settings_picture_more_detail))
+        }
+    }
+    // Home's look: a radio choice between the classic Instrument dial and the Flow Pro panels.
+    item("home") {
+        SettingsGroup(stringResource(R.string.carlink_settings_home_style_title)) {
+            HomeStyle.entries.forEachIndexed { index, style ->
+                if (index > 0) GroupDivider()
+                val isSelected = d.homeStyle == style
+                val (title, detail) = when (style) {
+                    HomeStyle.FLOW -> R.string.carlink_settings_home_style_flow to R.string.carlink_settings_home_style_flow_detail
+                    HomeStyle.INSTRUMENT -> R.string.carlink_settings_home_style_instrument to R.string.carlink_settings_home_style_instrument_detail
+                }
+                SettingsRow(stringResource(title), description = stringResource(detail),
+                    onClick = { actions.setHomeStyle(style) }, role = Role.RadioButton,
+                    modifier = Modifier.semantics { selected = isSelected }) {
+                    Icon(painterResource(if (isSelected) R.drawable.carlink_ic_radio_button_checked
+                        else R.drawable.carlink_ic_radio_button_unchecked), null, Modifier.size(flowSizes.icon),
+                        tint = if (isSelected) flowColors.accText else flowColors.faint)
+                }
+            }
         }
     }
     // One place for day and night: the phone's maps and CarLink's own screens, side by side (#95).

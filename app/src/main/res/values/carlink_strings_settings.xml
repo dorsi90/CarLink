@@ -384,6 +384,11 @@
     <string name="carlink_settings_other_apps_detail">It takes the phone before CarLink can. In its app info, choose Disable, or Force stop.</string>
     <string name="carlink_settings_daynight_projection">CarPlay and Android Auto</string>
     <string name="carlink_settings_appearance_carlink">CarLink’s own screens</string>
+    <string name="carlink_settings_home_style_title">Home screen</string>
+    <string name="carlink_settings_home_style_flow">Flow panels (new)</string>
+    <string name="carlink_settings_home_style_flow_detail">Status strip, hero sentence, info panels and dock. Every feature is available</string>
+    <string name="carlink_settings_home_style_instrument">Instrument dial (classic)</string>
+    <string name="carlink_settings_home_style_instrument_detail">The v1.0.23 look: link dial gauge, status bar and step line. Every feature is available</string>
     <string name="carlink_settings_group_size">Size</string>
     <string name="carlink_settings_sound_bluetooth_short">Car’s Bluetooth</string>
     <string name="carlink_settings_levels">Volume levels</string>

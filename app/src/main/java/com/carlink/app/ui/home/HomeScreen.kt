@@ -42,6 +42,7 @@ import com.carlink.app.R
 import com.carlink.app.ui.CarLinkViewModel
 import com.carlink.app.ui.ConnectionPrefs
 import com.carlink.app.ui.HomeState
+import com.carlink.app.ui.HomeStyle
 import com.carlink.app.ui.NetworkPreview
 import com.carlink.app.ui.Route
 import com.carlink.app.ui.components.engineName
@@ -228,8 +229,9 @@ fun HomeScreen(vm: CarLinkViewModel, navigate: (Route) -> Unit,
         home.phones.mapNotNull { p -> p.kind.engine?.let { memory.lastWorking(it, p.address) }?.let { p.address to it } }.toMap()
     }
     val lastUsed = remember(home.phones, home.link.stage) { DeviceEnvironment.lastPhoneAddress(reportContext) }
+    val display by vm.display.collectAsStateWithLifecycle()
     HomeContent(HomeUi(home, connection, network, permissionsNeeded, usual, effectiveStereo, lastPaths, lastUsed,
-        attemptStartedAt, finishCount), actions)
+        attemptStartedAt, finishCount), actions, style = display.homeStyle)
     // A second USB phone: the floating overlay asks over any screen; without the overlay
     // permission Home asks itself.
     val pendingSwitch by vm.pendingSwitch.collectAsStateWithLifecycle()
@@ -365,12 +367,14 @@ private fun CableHelpDialog(onDismiss: () -> Unit) = com.carlink.app.ui.flow.Flo
 }
 
 /**
- * Home, Concept E "Flow Pro" ([FlowHome]). Its dialogs and sheets are hoisted here, so a layout
- * change (rotation, split screen) keeps an open dialog. Without [ownSheets] (CarPlay's waiting
- * view) the Phones and Network statuses call [HomeActions.openPhones] and open Home instead.
+ * Home, either the classic Instrument stage ([InstrumentHome]) or Concept E "Flow Pro"
+ * ([FlowHome]), per [style]. Its dialogs and sheets are hoisted here, so a layout change
+ * (rotation, split screen) keeps an open dialog. Without [ownSheets] (CarPlay's waiting view)
+ * the Phones and Network statuses call [HomeActions.openPhones] and open Home instead.
  */
 @Composable
-internal fun HomeContent(ui: HomeUi, actions: HomeActions, ownSheets: Boolean = true) = com.carlink.app.ui.flow.FlowMaterial {
+internal fun HomeContent(ui: HomeUi, actions: HomeActions, ownSheets: Boolean = true,
+                         style: HomeStyle = HomeStyle.FLOW) {
     var phonesOpen by rememberSaveable { mutableStateOf(false) }
     var networkOpen by rememberSaveable { mutableStateOf(false) }
     var cableHelp by rememberSaveable { mutableStateOf(false) }
@@ -385,7 +389,10 @@ internal fun HomeContent(ui: HomeUi, actions: HomeActions, ownSheets: Boolean = 
             repair = { repair = true }, switchTo = { switchTo = it },
             network = if (ownSheets) ({ networkOpen = true }) else ({ actions.navigate(Route.HOME) }))
     }
-    FlowHome(ui, withSheets, local)
+    when (style) {
+        HomeStyle.FLOW -> com.carlink.app.ui.flow.FlowMaterial { FlowHome(ui, withSheets, local) }
+        HomeStyle.INSTRUMENT -> InstrumentHome(ui, withSheets, local)
+    }
     if (phonesOpen) PhonesSheet(ui, withSheets, onDismiss = { phonesOpen = false })
     if (networkOpen) NetworkSheet(ui, withSheets, onDismiss = { networkOpen = false })
     if (cableHelp) CableHelpDialog { cableHelp = false }

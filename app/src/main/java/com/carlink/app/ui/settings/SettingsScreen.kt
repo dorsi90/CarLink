@@ -186,6 +186,7 @@ fun SettingsScreen(vm: CarLinkViewModel, onBack: () -> Unit, navigate: (Route) -
             override fun setUiProfileMode(mode: UiProfileMode) = vm.setUiProfileMode(mode)
             override fun setInterfaceScale(scale: Float) = vm.setInterfaceScale(scale)
             override fun setRenderingMode(mode: com.carlink.app.ui.theme.RenderingMode) = vm.setRenderingMode(mode)
+            override fun setHomeStyle(style: com.carlink.app.ui.HomeStyle) = vm.setHomeStyle(style)
             override fun openBluetoothSettings() = vm.openBluetoothSettings()
             override fun openAppSettings() = vm.openAppSettings()
             override fun setCarBrand(brand: com.carlink.core.settings.CarBrand) = vm.setCarBrand(brand)

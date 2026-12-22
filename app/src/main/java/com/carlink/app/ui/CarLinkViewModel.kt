@@ -50,6 +50,8 @@ data class DisplayPrefs(
     val renderingMode: RenderingMode = RenderingMode.AUTO,
     /** What [RenderingMode.AUTO] resolves to on this device. */
     val autoLite: Boolean = false,
+    /** Home's layout: Flow panels (default) or the classic Instrument dial. */
+    val homeStyle: HomeStyle = HomeStyle.FLOW,
 ) {
     val liteRendering: Boolean get() = when (renderingMode) {
         RenderingMode.AUTO -> autoLite
@@ -624,6 +626,7 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
     fun setUiProfileMode(mode: UiProfileMode) { uiPreferences.uiProfileMode = mode; _display.value = readDisplay() }
     fun setInterfaceScale(scale: Float) { uiPreferences.interfaceScale = scale; _display.value = readDisplay() }
     fun setRenderingMode(mode: RenderingMode) { uiPreferences.renderingMode = mode; _display.value = readDisplay() }
+    fun setHomeStyle(style: HomeStyle) { uiPreferences.homeStyle = style; _display.value = readDisplay() }
 
     fun setAutoConnectUsb(on: Boolean) { preferences.autoConnectUsb = on; _connection.value = readConnection() }
     fun setAutoConnectBluetooth(on: Boolean) { preferences.autoConnectBluetooth = on; _connection.value = readConnection() }
@@ -752,7 +755,7 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
     }
 
     private fun readDisplay() = DisplayPrefs(uiPreferences.themeMode, uiPreferences.uiProfileMode, uiPreferences.interfaceScale,
-        uiPreferences.renderingMode, RenderingPolicy.autoIsLite(app))
+        uiPreferences.renderingMode, RenderingPolicy.autoIsLite(app), uiPreferences.homeStyle)
 
     // The short pause after a Disconnect is silent: Home shows its normal ready state, no "Resume".
     private fun readConnection() = ConnectionPrefs(

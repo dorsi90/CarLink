@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- ===== Update dialog (ui/update/UpdateDialog.kt) ===== -->
-    <string name="carlink_update_available_title">Aggiornamento disponibile</string>
+    <string name="carlink_update_available_title">Update available</string>
     <!-- The new version, e.g. "CarLink 1.1.0". -->
     <string name="carlink_update_version">CarLink %1$s</string>
     <!-- The installed version, e.g. "You have 1.0.0". -->
     <string name="carlink_update_installed">You have %1$s</string>
     <string name="carlink_update_whats_new">What’s new</string>
     <string name="carlink_update_no_notes">No release notes for this version.</string>
-    <string name="carlink_update_confirm">Vuoi aggiornare CarLink?</string>
-    <string name="carlink_update_later">Non ora</string>
-    <string name="carlink_update_download">Aggiorna</string>
+    <string name="carlink_update_confirm">Update CarLink?</string>
+    <string name="carlink_update_later">Not now</string>
+    <string name="carlink_update_download">Update</string>
 
     <!-- e.g. "Downloading CarLink 1.1.0". -->
     <string name="carlink_update_downloading_title">Downloading CarLink %1$s</string>
@@ -49,21 +49,21 @@
     <string name="carlink_update_install_manually">Install manually</string>
 
     <string name="carlink_update_ok">OK</string>
-    <string name="carlink_update_check_failed_title">Verifica aggiornamenti non riuscita</string>
+    <string name="carlink_update_check_failed_title">Couldn’t check for updates</string>
 
     <!-- ===== About › Updates ===== -->
     <string name="carlink_about_updates">Updates</string>
-    <string name="carlink_about_check_updates">Verifica aggiornamenti</string>
+    <string name="carlink_about_check_updates">Check for updates</string>
     <!-- e.g. "Version 1.0.0 · last checked 2 hours ago". -->
     <string name="carlink_about_updates_last_checked">Version %1$s · last checked %2$s</string>
     <string name="carlink_about_updates_never">Version %1$s · not checked yet</string>
-    <string name="carlink_about_updates_checking">Verifica in corso…</string>
+    <string name="carlink_about_updates_checking">Checking…</string>
     <string name="carlink_about_updates_just_now">just now</string>
-    <string name="carlink_about_updates_up_to_date">Nessun aggiornamento disponibile</string>
+    <string name="carlink_about_updates_up_to_date">You’re up to date</string>
     <!-- e.g. "CarLink 1.1.0 is available". -->
     <string name="carlink_about_updates_available">CarLink %1$s is available</string>
-    <string name="carlink_about_updates_failed">Impossibile raggiungere GitHub. Controlla la connessione e riprova.</string>
-    <string name="carlink_about_updates_rate_limited">GitHub ha limitato le richieste. Riprova più tardi.</string>
+    <string name="carlink_about_updates_failed">Couldn’t reach GitHub. Check the connection and try again.</string>
+    <string name="carlink_about_updates_rate_limited">GitHub is rate-limiting requests. Try again later.</string>
     <string name="carlink_about_updates_unsupported">This build doesn’t update itself. Install the release from GitHub to get updates.</string>
     <string name="carlink_about_test_versions">Include Beta versions</string>
     <string name="carlink_about_latest_beta">Latest Beta: %1$s</string>

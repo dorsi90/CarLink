@@ -38,8 +38,9 @@ notification title while taking upstream's localized notification text and chann
 - No GitHub issue report feature: no `GitHubIssueReport`, `IssueReporter`, `ReportProblem` /
   `rememberReportProblem` / `ReportQrDialog` / `ReportButton`, no report screenshots or strings;
   bug reports use Share log and `https://github.com/dorsi90/CarLink/issues`.
-- Italian UI: `localeFilters` is `en,it`, every English `*strings*.xml` has a same-key
-  `values-it` file; run `python scripts/check_italian.py`.
+- Italian UI: `localeFilters` is `en,it`, every English `values/*.xml` with `<string>`/`<plurals>`
+  has a same-key `values-it` file (including `carlink_engine_overrides.xml` and
+  `carlink_engine_theme.xml`); run `python scripts/check_italian.py`.
 - Diagnostics capture is opt-in, with the clear-data dialog; DiAuto/DiPlay capture hooks
   (`ConnectionLogCapture`, `connectionLogsEnabled`, `canCapture(afterClose)`) must remain.
 - Fork engine hooks/features: `WirelessDropTrace`, `WheelMediaLearning`, DiAuto

@@ -270,4 +270,13 @@
     <string name="carlink_home_diagnostics_sub">Esegui i controlli di connessione</string>
     <string name="carlink_home_dock_diagnostics_value">Controlli</string>
     <string name="carlink_home_dock_settings_value">Tutte le impostazioni</string>
+    <string name="carlink_home_usual">Di solito si collega in %1$s %2$s</string>
+    <string name="carlink_home_usual_by_path">via %1$s</string>
+    <string name="carlink_home_usual_by_cable">via cavo</string>
+    <string name="carlink_home_fail_step_cable">Cavo</string>
+    <string name="carlink_home_fail_step_bluetooth">Bluetooth</string>
+    <string name="carlink_home_fail_step_handshake">Handshake</string>
+    <string name="carlink_home_fail_step_link">Collegamento</string>
+    <string name="carlink_home_fail_step_wifi">Wi-Fi</string>
+    <string name="carlink_home_fail_step_picture">Immagine</string>
 </resources>

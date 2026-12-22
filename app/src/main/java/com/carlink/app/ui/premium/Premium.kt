@@ -56,6 +56,7 @@ import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -83,7 +84,7 @@ import kotlin.random.Random
  */
 @Composable
 fun Atmosphere(modifier: Modifier = Modifier, glow: Color = Color.Transparent, glowCenter: Offset = Offset(0.72f, 0.55f),
-               lightCenter: Offset = Offset(0.08f, -0.1f),
+               lightCenter: Offset = Offset(0.08f, -0.1f), glowRadius: Float? = null, floor: Boolean = false,
                content: @Composable BoxScope.() -> Unit) {
     val colors = CarLinkTokens.colors
     val base = MaterialTheme.colorScheme.background
@@ -94,10 +95,12 @@ fun Atmosphere(modifier: Modifier = Modifier, glow: Color = Color.Transparent, g
     }
     val animatedGlow = animateColorAsState(glow, tween(if (LocalReduceMotion.current) 0 else 600), label = "glow")
     val noise = rememberNoise()
+    val floorColor = if (base.luminance() < 0.5f) Color.Black.copy(alpha = 0.45f) else colors.atmosphereFill
     Box(
         modifier
             .background(base)
-            .atmosphere(colors.atmosphereLight, colors.atmosphereFill, animatedGlow, glowCenter, lightCenter, noise),
+            .atmosphere(colors.atmosphereLight, colors.atmosphereFill, animatedGlow, glowCenter, glowRadius, lightCenter,
+                if (floor) floorColor else Color.Transparent, noise),
         content = content,
     )
 }
@@ -106,8 +109,8 @@ fun Atmosphere(modifier: Modifier = Modifier, glow: Color = Color.Transparent, g
  * The brushes are built once per size (drawWithCache) instead of on every draw, and the glow is
  * read inside the cache block, so its 600 ms change rebuilds them without recomposing the screen.
  */
-private fun Modifier.atmosphere(light: Color, fill: Color, glowState: State<Color>, glowCenter: Offset,
-                                lightCenter: Offset, noise: ImageBitmap) =
+private fun Modifier.atmosphere(light: Color, fill: Color, glowState: State<Color>, glowCenter: Offset, glowRadius: Float?,
+                                lightCenter: Offset, floor: Color, noise: ImageBitmap) =
     drawWithCache {
         val diagonal = kotlin.math.hypot(size.width, size.height)
         // The single key light, like a cabin light on graphite.
@@ -123,13 +126,18 @@ private fun Modifier.atmosphere(light: Color, fill: Color, glowState: State<Colo
             Brush.radialGradient(
                 0f to glow.copy(alpha = strength), 0.45f to glow.copy(alpha = strength * 0.4f), 1f to glow.copy(alpha = 0f),
                 center = Offset(size.width * glowCenter.x, size.height * glowCenter.y),
-                radius = size.minDimension * 0.62f)
+                radius = glowRadius ?: (size.minDimension * 0.62f))
+        } else null
+        // The floor: a ground under the docked status bar, so the stage does not float.
+        val ground = if (floor.alpha > 0f) {
+            Brush.verticalGradient(listOf(floor.copy(alpha = 0f), floor), startY = size.height * 0.5f, endY = size.height)
         } else null
         val grain = ShaderBrush(ImageShader(noise, TileMode.Repeated, TileMode.Repeated))
         onDrawBehind {
             drawRect(key)
             drawRect(depth)
             stateLight?.let { drawRect(it) }
+            ground?.let { drawRect(it) }
             drawRect(grain, alpha = 0.035f)
         }
     }
