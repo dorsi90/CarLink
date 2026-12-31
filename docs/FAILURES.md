@@ -1,7 +1,7 @@
 # Messages after a failed connection
 
 What Home says after a failed connection, its blue button (the most likely fix) and what "Other things to
-try" offers. Every one also has **Back** and **Report this problem**. "Home Wi-Fi", "Garage" and "Sara's iPhone"
+try" offers. Every one also has **Back**. "Home Wi-Fi", "Garage" and "Sara's iPhone"
 stand for your own names. Rows depend on the stereo: **Use Wi-Fi Direct once** is missing where Wi-Fi Direct is
 missing, and after a Wi-Fi Direct restart it is **Try Wi-Fi Direct again**. More help: [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
 
@@ -18,7 +18,7 @@ current one to `app/build/failures-table.md`.
 | BLUETOOTH: its signals say Android phone | Bluetooth connection failed | On your phone, turn Bluetooth off and on, then try again. | **Try again** | Use Android Auto; Use a USB cable; Forget and pair again |
 | WRONG_PHONE_TYPE: an Android phone set as iPhone | This looks like an Android phone | CarPlay only works with an iPhone. Use Android Auto for this phone. | **Use Android Auto** | Try again; Use a USB cable |
 | BLUETOOTH_OFF | Bluetooth is off | Wireless connections start over Bluetooth. | **Turn on** | Use a USB cable; Try again |
-| BLUETOOTH_UNUSABLE | This screen’s Bluetooth can’t reach phones | Android’s Bluetooth isn’t answering here, so use a cable. A report helps us add wireless. | **Use a USB cable** | Try again |
+| BLUETOOTH_UNUSABLE | This screen’s Bluetooth can’t reach phones | Android’s Bluetooth isn’t answering here, so use a cable. Diagnostics may have more. | **Use a USB cable** | Try again |
 | NO_IPHONE_SELECTED | Pair your iPhone first | Pair it once over Bluetooth, or try a USB cable: that needs no pairing. | **Pair a phone** | Try again; Use a USB cable |
 | PHONE_NOT_PAIRED | This phone isn’t paired | On your phone, open Bluetooth and pair with this screen. | **Pair a phone** | Try again; Use a USB cable |
 | PAIRING_LOST | Sara’s iPhone needs to be paired again | On the phone, forget this screen in Bluetooth settings, then pair again. | **Open Bluetooth settings** | Forget and pair again; Try again; Use a USB cable |
@@ -60,8 +60,8 @@ current one to `app/build/failures-table.md`.
 | EXTERNAL_MODULE: other stereos | Couldn’t reach the stereo’s Bluetooth module | Wireless through this module is experimental and didn’t work here. Try a USB cable. | **Use a USB cable** | Try again; Use this screen’s Bluetooth |
 | HEAD_UNIT_SERVER_OFF | Start Android Auto’s head unit server | Android Auto needs it to run on this screen. CarLink tries again when you come back. | **Open Android Auto settings** | Show the steps; Try again |
 | HEAD_UNIT_SERVER_STUCK | Restart Android Auto’s head unit server | It is stuck on an earlier connection. CarLink tries again when you come back. | **Open Android Auto settings** | Show the steps; Try again |
-| ENGINE | Couldn’t connect | CarPlay stopped unexpectedly. If it keeps happening, send a report. | **Try again** | Use a USB cable; Forget and pair again |
-| (none): Android Auto on this screen | Couldn’t connect | Android Auto stopped unexpectedly. If it keeps happening, send a report. | **Try again** | Another phone |
+| ENGINE | Couldn’t connect | CarPlay stopped unexpectedly. If it keeps happening, share the log from Diagnostics. | **Try again** | Use a USB cable; Forget and pair again |
+| (none): Android Auto on this screen | Couldn’t connect | Android Auto stopped unexpectedly. If it keeps happening, share the log from Diagnostics. | **Try again** | Another phone |
 | PHONE_REFUSED_WIFI: car hotspot, after Wi-Fi Direct failed too | Your phone couldn’t join the Wi-Fi | On the phone, turn Wi-Fi off and on, then try again. If that fails, check the Wi-Fi password. | **Try again** | Check the Wi-Fi password; Use a USB cable |
 | PHONE_NEVER_REACHED_CAR: car hotspot, after Wi-Fi Direct failed too | Couldn’t connect over Wi-Fi | Your phone got the Wi-Fi details but never opened CarPlay. Turn its Wi-Fi off and on, then try again. | **Try again** | Check the Wi-Fi password; Use a USB cable |
 

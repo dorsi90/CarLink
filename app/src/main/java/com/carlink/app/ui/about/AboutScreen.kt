@@ -59,7 +59,6 @@ import com.carlink.app.ui.settings.rowPadding
 import com.carlink.app.ui.theme.CarLinkTheme
 import com.carlink.app.ui.theme.CarLinkTokens
 import com.carlink.app.ui.theme.UiProfile
-import com.carlink.app.ui.settings.SegmentedRow
 import com.carlink.app.ui.settings.SwitchRow
 import com.carlink.app.update.UpdateState
 import androidx.compose.material3.CircularProgressIndicator

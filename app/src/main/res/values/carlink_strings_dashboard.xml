@@ -67,7 +67,7 @@
     <string name="carlink_home_error_wifi_not_joined_body">Same Wi-Fi needs this screen and your phone on the same network.</string>
     <string name="carlink_home_error_engine_title">Couldn’t connect</string>
     <!-- %1$s = CarPlay or Android Auto -->
-    <string name="carlink_home_error_engine_body">%1$s stopped unexpectedly. If it keeps happening, send a report.</string>
+    <string name="carlink_home_error_engine_body">%1$s stopped unexpectedly. If it keeps happening, share the log from Diagnostics.</string>
 
     <string name="carlink_home_chip_bluetooth" translatable="false">Bluetooth</string>
     <string name="carlink_battery_car">Car</string>
@@ -252,7 +252,7 @@
     <string name="carlink_home_error_wifi_other_body">It’s on %1$s, but Same Wi-Fi is set up for %2$s.</string>
     <string name="carlink_home_use_wifi_instead">Add %1$s</string>
     <string name="carlink_home_error_bt_unusable_title">This screen’s Bluetooth can’t reach phones</string>
-    <string name="carlink_home_error_bt_unusable_body">Android’s Bluetooth isn’t answering here, so use a cable. A report helps us add wireless.</string>
+    <string name="carlink_home_error_bt_unusable_body">Android’s Bluetooth isn’t answering here, so use a cable. Diagnostics may have more.</string>
     <string name="carlink_home_error_weak_title">The connection was interrupted</string>
     <string name="carlink_home_error_weak_body">Keep the phone close to this screen, then try again.</string>
     <!-- #126: the screen's video decoder failed on every try: the picture is too big for it, the connection is fine. -->

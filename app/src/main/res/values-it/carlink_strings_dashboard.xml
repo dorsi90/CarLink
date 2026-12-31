@@ -48,7 +48,7 @@
     <string name="carlink_home_error_wifi_not_joined_title">Lo schermo non è sulla tua rete Wi-Fi</string>
     <string name="carlink_home_error_wifi_not_joined_body">Stessa rete Wi-Fi richiede che questo schermo sia sulla rete salvata in Impostazioni › Connessione. Collegalo a quella rete oppure usa Wi-Fi Direct.</string>
     <string name="carlink_home_error_engine_title">Connessione non riuscita</string>
-    <string name="carlink_home_error_engine_body">%1$s ha interrotto la connessione. Sblocca il telefono e riprova.</string>
+    <string name="carlink_home_error_engine_body">%1$s si è interrotto in modo imprevisto. Se il problema continua, condividi il registro da Diagnostica.</string>
     <string name="carlink_battery_car">Auto</string>
     <string name="carlink_battery_phone">Telefono</string>
     <string name="carlink_battery_device">Questo dispositivo</string>
@@ -155,7 +155,7 @@
     <string name="carlink_home_error_wifi_other_body">È su %1$s, ma Stessa rete Wi-Fi è configurata per %2$s.</string>
     <string name="carlink_home_use_wifi_instead">Aggiungi %1$s</string>
     <string name="carlink_home_error_bt_unusable_title">Il Bluetooth di questo schermo non raggiunge i telefoni</string>
-    <string name="carlink_home_error_bt_unusable_body">Il Bluetooth di Android su questa unità non risponde, quindi il wireless non può partire. Collega il telefono con un cavo USB. Un aggiornamento di CarLink potrebbe aggiungere il wireless per questa unità.</string>
+    <string name="carlink_home_error_bt_unusable_body">Il Bluetooth di Android su questa unità non risponde, quindi il wireless non può partire. Collega il telefono con un cavo USB. Diagnostica potrebbe avere maggiori dettagli.</string>
     <string name="carlink_home_error_weak_title">La connessione è stata interrotta</string>
     <string name="carlink_home_error_weak_body">Riprova. Se continua, tieni il telefono vicino allo schermo, controlla il registro connessioni in Diagnostica oppure collega un cavo.</string>
     <string name="carlink_home_error_no_answer_title">Il telefono non ha risposto</string>

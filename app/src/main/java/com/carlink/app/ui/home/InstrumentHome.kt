@@ -85,6 +85,7 @@ import com.carlink.app.ui.premium.TransportBadge
 import com.carlink.app.ui.premium.TransportInline
 import com.carlink.app.ui.premium.transportIcon
 import com.carlink.app.ui.premium.wirelessPathName
+import com.carlink.app.ui.settings.connectionMethodLabel
 import com.carlink.app.ui.theme.CarLinkTokens
 import com.carlink.app.ui.theme.CarMotion
 import com.carlink.app.ui.theme.LocalReduceMotion
@@ -142,6 +143,7 @@ internal fun InstrumentHome(ui: HomeUi, actions: HomeActions, local: HomeLocal) 
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             TopBar(ui, onDiagnostics = { actions.navigate(Route.DIAGNOSTICS) },
                 onSettings = { actions.navigate(Route.SETTINGS) })
+            if (ui.overlayAsk && OverlayAsk.showsIn(mode)) InstrumentOverlayAsk(actions)
             if (ui.finishCount > 0 && mode != HomeMode.PERMISSION) {
                 FinishSetupCard(ui.finishCount) { actions.navigate(Route.SETUP_FINISH) }
             }
@@ -202,6 +204,74 @@ private fun FinishSetupCard(count: Int, onClick: () -> Unit) {
             }
             Icon(painterResource(R.drawable.carlink_ic_chevron_right), null, Modifier.size(dimens.iconTertiary),
                 tint = colors.onSurfaceTertiary)
+        }
+    }
+}
+
+/** Instrument style for upstream's OverlayAsk: Allow opens Android's "Display over other apps" screen. */
+@Composable
+private fun InstrumentOverlayAsk(actions: HomeActions) {
+    val dimens = CarLinkTokens.dimens
+    val colors = CarLinkTokens.colors
+    val car = CarLinkTokens.profile == UiProfile.CAR
+    val margin = if (CarLinkTokens.layout.width == WidthClass.COMPACT) dimens.compactMargin else dimens.screenMargin
+    GlassCard(
+        Modifier.fillMaxWidth().padding(start = margin, end = margin, bottom = dimens.gutter * 0.8f),
+        contentPadding = PaddingValues(horizontal = dimens.gutter, vertical = if (car) 16.dp else 10.dp),
+    ) {
+        Column {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                IconTile(R.drawable.carlink_ic_layers, tint = MaterialTheme.colorScheme.primary, size = dimens.avatarRow)
+                Spacer(Modifier.width(dimens.gutter))
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.carlink_home_overlay_ask_title),
+                        style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                    Text(stringResource(R.string.carlink_home_overlay_ask_body),
+                        style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceTertiary)
+                }
+            }
+            Spacer(Modifier.height(dimens.gutter))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(dimens.targetGap),
+                verticalArrangement = Arrangement.spacedBy(dimens.targetGap), itemVerticalAlignment = Alignment.CenterVertically) {
+                IonButton(stringResource(R.string.carlink_setup_allow), { actions.fix(LinkProblem.OVERLAY) })
+                GlassButton(stringResource(R.string.carlink_setup_not_now), actions::dismissOverlayAsk)
+            }
+        }
+    }
+}
+
+/** One [HomeMessage] in the Instrument style; DIRECT_ONCE keeps the "Keep using it" action. */
+@Composable
+private fun InstrumentMessage(ui: HomeUi, actions: HomeActions, message: HomeMessage, topGap: Dp, modifier: Modifier = Modifier) {
+    if (message == HomeMessage.DIRECT_ONCE) {
+        val method = ui.network?.method?.takeIf { it != ConnectionMethod.WIFI_DIRECT } ?: return
+        val type = connectionMethodLabel(method)
+        Spacer(Modifier.height(topGap))
+        InstrumentNotice(stringResource(message.text, type), R.drawable.carlink_ic_p2p, actions::closeMessage, modifier,
+            action = stringResource(R.string.carlink_message_direct_keep) to actions::keepWifiDirect)
+        return
+    }
+    Spacer(Modifier.height(topGap))
+    InstrumentNotice(stringResource(message.text), R.drawable.carlink_ic_info, actions::closeMessage, modifier)
+}
+
+@Composable
+private fun InstrumentNotice(text: String, @DrawableRes icon: Int, onClose: () -> Unit, modifier: Modifier = Modifier,
+                             action: Pair<String, () -> Unit>? = null) {
+    val dimens = CarLinkTokens.dimens
+    val car = CarLinkTokens.profile == UiProfile.CAR
+    GlassCard(modifier, contentPadding = PaddingValues(horizontal = dimens.gutter, vertical = if (car) 16.dp else 10.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            IconTile(icon, tint = MaterialTheme.colorScheme.primary, size = dimens.avatarRow)
+            Spacer(Modifier.width(dimens.gutter))
+            Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite })
+            action?.let { (label, onClick) ->
+                Spacer(Modifier.width(dimens.gutter * 0.5f))
+                TertiaryButton(label, onClick)
+            }
+            Spacer(Modifier.width(dimens.gutter * 0.3f))
+            RoundGlassIconButton(R.drawable.carlink_ic_close, stringResource(R.string.carlink_message_close), onClose)
         }
     }
 }
@@ -400,10 +470,15 @@ private fun ColumnScope.HeroCopy(mode: HomeMode, ui: HomeUi, actions: HomeAction
         style = MaterialTheme.typography.bodyLarge.copy(lineBreak = LineBreak.Paragraph),
         color = scheme.onSurfaceVariant, textAlign = align)
     // Why it is waiting (slower than usual, recovering, trying another path), in plain words.
-    val notice = if (mode == HomeMode.CONNECTING) noticeText(link) else null
+    val notice = if (mode == HomeMode.CONNECTING && link.notice?.kind != LinkNoticeKind.USB_DROPPING) noticeText(link) else null
     if (notice != null) {
         Spacer(Modifier.height(if (car) 18.dp else 12.dp))
         NoticeLine(notice, noticeIcon(link))
+    } else if (mode != HomeMode.FAILED) {
+        ui.message?.let { message ->
+            InstrumentMessage(ui, actions, message, topGap = if (car) 18.dp else 12.dp,
+                modifier = Modifier.widthIn(max = if (car) 760.dp else 520.dp).fillMaxWidth())
+        }
     }
     // A known phone's record: "Usually connects in 5 s by Wi-Fi Direct".
     val usual = ui.usual.takeIf { mode == HomeMode.READY_PHONE && it?.path == ui.network?.path }

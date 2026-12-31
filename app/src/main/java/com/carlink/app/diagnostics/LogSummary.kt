@@ -395,7 +395,7 @@ object LogSummary {
 
     /** Masks addresses, secrets, positions, names and serial numbers in one summary line. */
     private fun clean(text: String, secrets: List<String>): String {
-        var out = LogMasking.mask(text).replace(POSSESSIVE, "").replace(SERIAL) { "${it.groupValues[1]}${it.groupValues[2]}[hidden]" }
+        var out = LogcatRedaction.numbers(LogMasking.mask(text)).replace(POSSESSIVE, "").replace(SERIAL) { "${it.groupValues[1]}${it.groupValues[2]}[hidden]" }
         secrets.filter { it.length >= 4 }.sortedByDescending { it.length }.forEach { out = out.replace(it, "[hidden]") }
         return out.replace("\r", "")
     }

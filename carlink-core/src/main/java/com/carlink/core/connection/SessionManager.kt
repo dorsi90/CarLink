@@ -1119,6 +1119,7 @@ class SessionManager(
 
     /** Microphone/Camera access may have been switched: a USB request blocked on it starts once the switch no longer blocks it. */
     fun onPrivacyMayHaveChanged() {
+        if (automaticStartsHeld) return
         val s = _state.value as? SessionState.Blocked ?: return
         val privacy = listOf(Problem.MIC_PRIVACY, Problem.CAMERA_PRIVACY)
         if (s.problems.none { it in privacy } || environment.preflight(s.request, null).any { it in privacy }) return
@@ -1128,6 +1129,7 @@ class SessionManager(
 
     /** The stereo-Bluetooth probe changed: a start blocked on the external module starts once wireless is available. */
     fun onStereoProbe() {
+        if (automaticStartsHeld) return
         val s = _state.value as? SessionState.Blocked ?: return
         if (Problem.EXTERNAL_BLUETOOTH !in s.problems || environment.wirelessUnavailable(s.request.engine, s.request.phoneAddress)) return
         note("stereo Bluetooth probe changed; starting the blocked request again")
@@ -1209,7 +1211,7 @@ class SessionManager(
         val holdToken = token
         val resume = Runnable {
             networkRecheck = null
-            if (holdToken != token || wifiHold !== held || wifiOffAt != null || environment.autoConnectPaused) return@Runnable
+            if (holdToken != token || wifiHold !== held || wifiOffAt != null || environment.autoConnectPaused || automaticStartsHeld) return@Runnable
             val request = ofThisDrive(held)
             begin(request, pathsFor(request), index = 0, token, warm = true)
         }
@@ -1904,7 +1906,7 @@ class SessionManager(
         if (_state.value !== failed) return
         val wrong = failed.request.phoneAddress?.let { environment.wrongType(it, failed.request.engine) }
         if (wrong?.strong == true) {
-            if (!environment.autoConnectPaused && switchEngine(failed.request, wrong)) return
+            if (!automaticStartsHeld && !environment.autoConnectPaused && switchEngine(failed.request, wrong)) return
             note("${failed.request.engine}: the phone looks like ${wrong.likely} (${wrong.evidence})")
             _state.value = failed.copy(reason = FailureReason.WRONG_PHONE_TYPE, detail = wrong.evidence, likelyKind = wrong.likely)
         } else if (wrong?.likely != failed.likelyKind) _state.value = failed.copy(likelyKind = wrong?.likely)
@@ -2036,6 +2038,7 @@ class SessionManager(
     private fun restartReturnedUsbPhone(request: SessionRequest) {
         val attach = returnedUsbAttach ?: return
         if (request.transport != Transport.USB || !environment.usbPhonePresent(request.engine)) return
+        if (automaticStartsHeld) return note("USB ${request.engine} phone came back: automatic start held for update")
         note("USB ${request.engine} phone came back while its session ended; starting it again")
         start(request.copy(usbAttach = attach))
     }
@@ -2105,7 +2108,7 @@ class SessionManager(
             networkRecheck = null
             val blocked = _state.value as? SessionState.Blocked
             if (sessionToken != token || blocked == null || blocked.request !== request || !blocked.problems.all { it in NETWORK_PROBLEMS } ||
-                environment.autoConnectPaused) return@Runnable unwatchNetwork()
+                environment.autoConnectPaused || automaticStartsHeld) return@Runnable unwatchNetwork()
             // A session held for Wi-Fi (#167) waits for Wi-Fi itself: a car-hotspot preflight does not ask for it.
             if (wifiHold === request && wifiOffAt != null) return@Runnable
             note("a network changed; checking the blocked start again")

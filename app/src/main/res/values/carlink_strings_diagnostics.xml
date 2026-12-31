@@ -180,8 +180,7 @@
          "CarLink 0.1.0 (1) · DiPlay 0.2.15 · DiAuto 0.3.11 · BYD DiLink5 · Android 10". -->
     <string name="carlink_diag_log_report_header" translatable="false">CarLink %1$s (%2$d) · DiPlay %3$s · DiAuto %4$s · %5$s %6$s · Android %7$s</string>
 
-    <!-- ===== Report a problem on GitHub (Diagnostics, Home's failure states) ===== -->
-    <!-- %1$d lines of the connection log are in the report; the plural below says how many stay out. -->
+    <!-- ===== Diagnostics checks ===== -->
     <string name="carlink_diag_hotspot_ok">Not on a phone\'s hotspot</string>
     <string name="carlink_diag_hotspot_on_phone">This screen is on a phone\'s hotspot</string>
     <string name="carlink_diag_hotspot_body">Its Wi-Fi is joined to %1$s. Wireless CarPlay and Android Auto turn that hotspot off and the connection drops in a loop. Forget that network here, or use the car\'s Wi-Fi.</string>

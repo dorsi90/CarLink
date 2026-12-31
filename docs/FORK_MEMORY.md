@@ -75,6 +75,21 @@ A future DiPlay update must compare against the current tree, not just `573c049d
   are gone from `FailureScreen`, `FailureScreenTest` and `DeveloperTextsTest`.
 - `HardCodedTextTest` normalizes Windows path separators so its allowlist matches.
 
+### Follow-up after clean-context review
+
+- `InstrumentHome` now renders `HomeUi.message` notices (including **Keep using it** for
+  `DIRECT_ONCE`) and the `OverlayAsk` prompt, as Flow does; without this INSTRUMENT style silently
+  lost notices because HomeMessages suppresses toasts while Home is showing.
+- `LogSummary.clean` applies `LogcatRedaction.numbers` as well as `LogMasking` (phone numbers masked).
+- Every upstream automatic start path now respects `automaticStartsHeld` (Wi-Fi hold resume,
+  privacy/stereo-probe retries, services-refresh engine switch, network-watch recheck, USB phone
+  returning after failure); manual Connect/Try again still work. Unit tests added in
+  `SessionManagerTest`.
+- Restored `UpdatePolicyTest.theOfferWaitsForAFailureAndForOtherQuestions`.
+- Removed remaining report/auto-update wording from English/Italian `engine` and
+  `bt_unusable` failure strings, `docs/FAILURES.md`, `bug_report.yml`, diagnostics comments and
+  flagged the upstream 1.1.x changelog sections in `[Unreleased]`; dropped an unused import.
+
 ## Checks run for this sync
 
 - `python -I scripts/resource_collisions.py --check` — passed (89 reviewed collisions, 0 unreviewed).
@@ -91,6 +106,10 @@ A future DiPlay update must compare against the current tree, not just `573c049d
     `CarHotspotAdbFallbackTest.boundedDeadlineAbortsStalledIoWithoutTakingASecondBudget`, which
     passed alone on rerun (timing flake). `ManualInstallIntentTest.opensTheApkWithTheViewIntentOnAContentUri`
     remains skipped on Windows.
+- After the clean-context review fixes (same day): `check_italian.py` and
+  `resource_collisions.py --check` passed; targeted tests (`FailureScreenTest`, `TranslationsTest`,
+  `HardCodedTextTest`, `DeveloperTextsTest`, `UpdatePolicyTest`, `ConnectionLogTest`,
+  `SessionManagerTest`) and the full `:app:testDebugUnitTest :carlink-core:testDebugUnitTest` passed.
 - Build check (2026-12-31): `:app:assembleDebug` passed (3m17s, `app-debug.apk` 41.9 MB).
   `:app:assembleRelease` was not run because the release signing environment was not set in this
   shell. Use the env variables in `docs/FORK_RELEASE.md` when rebuilding it.

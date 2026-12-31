@@ -1758,6 +1758,62 @@ class SessionManagerTest {
         assertEquals(2, starts.size)
     }
 
+    @Test fun updateHoldPreventsAnAutomaticPrivacyRetry() {
+        problems = { r, _ -> if (r.transport == Transport.USB) listOf(Problem.CAMERA_PRIVACY) else emptyList() }
+        val m = manager()
+        m.onUsbPhone(PhoneKind.ANDROID, "Pixel", null); idle()
+        assertTrue(m.state.value is SessionState.Blocked)
+        m.holdAutomaticStartsForUpdate(true)
+        problems = { _, _ -> emptyList() }
+        m.onPrivacyMayHaveChanged(); idle()
+        assertTrue(starts.isEmpty())
+        assertTrue(m.state.value is SessionState.Blocked)
+        m.holdAutomaticStartsForUpdate(false)
+        m.onPrivacyMayHaveChanged(); idle()
+        assertEquals(listOf("ANDROID_AUTO start USB null"), starts)
+    }
+
+    @Test fun updateHoldPreventsAnAutomaticStereoProbeStart() {
+        env.wirelessUnavailable = true
+        val m = manager()
+        m.connect("EE:FF", PhoneKind.IPHONE, "iPhone"); idle()
+        m.holdAutomaticStartsForUpdate(true)
+        env.wirelessUnavailable = false
+        env.stereoChanged!!.invoke(); idle()
+        assertTrue(starts.isEmpty())
+        assertTrue(m.state.value is SessionState.Blocked)
+        m.holdAutomaticStartsForUpdate(false)
+        env.stereoChanged!!.invoke(); idle()
+        assertEquals(listOf("CARPLAY start WIRELESS WIFI_DIRECT"), starts)
+    }
+
+    @Test fun updateHoldPreventsWifiAndNetworkWatchResumes() {
+        val m = connectedWirelessCarPlay()
+        wifiOn = false
+        m.onWifiOff(); idle()
+        m.holdAutomaticStartsForUpdate(true)
+        env.networkChanged!!.invoke(); advance(SessionManager.NETWORK_SETTLE_MILLIS); idle()
+        assertTrue(starts.size == 1)
+        assertTrue(m.state.value is SessionState.Blocked)
+        wifiOn = true
+        m.onWifiOn(); advance(SessionManager.NETWORK_SETTLE_MILLIS); idle()
+        assertEquals("the Wi-Fi settle does not start while held", 1, starts.size)
+        assertTrue(m.state.value is SessionState.Blocked)
+        m.holdAutomaticStartsForUpdate(false)
+        m.connect("CC:DD", PhoneKind.IPHONE, "iPhone"); idle()
+        assertEquals(2, starts.size)
+    }
+
+    @Test fun updateHoldPreventsServicesFromSwitchingTheEngine() {
+        val m = manager()
+        failCarPlay(m)
+        env.wrong = android()
+        m.holdAutomaticStartsForUpdate(true)
+        env.servicesRead!!(); idle()
+        assertEquals("a services refresh does not start while held", 1, starts.size)
+        assertTrue(m.state.value is SessionState.Failed)
+    }
+
     /** #132: the parked car lost the iPhone, so the drive ended as a failure; the next ACC on started nothing. */
     @Test fun accOnStartsAgainAfterTheLastDriveEndedAsAFailure() {
         val m = manager()
