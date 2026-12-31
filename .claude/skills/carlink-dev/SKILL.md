@@ -5,6 +5,10 @@ description: How to build, change, test and ship the CarLink Android app (one AP
 
 # CarLink development
 
+Last upstream CarLink commit integrated: `10403a3c1` (2026-12-31, tag `test-2026-12-31`).
+Continue from `git log --oneline 10403a3c1..upstream/main`; the fork sync record and invariants
+are in `docs/FORK_MEMORY.md` and `docs/VENDOR_CHANGES.md`.
+
 CarLink is one Android app for car head units, tablets and phones used as a car display. Plug in
 or pair a phone: an iPhone gets CarPlay, an Android phone gets Android Auto, over USB or
 wirelessly. It is generic (any Android stereo or tablet), not BYD-specific. The user wants a
