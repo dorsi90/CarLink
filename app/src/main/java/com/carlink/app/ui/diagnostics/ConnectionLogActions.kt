@@ -5,10 +5,11 @@ import com.carlink.app.R
 import com.carlink.app.diagnostics.AppInfo
 import com.carlink.app.diagnostics.CarLinkFileProvider
 import com.carlink.app.diagnostics.ConnectionLog
+import com.carlink.core.settings.AppLanguage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private fun logHeader(context: Context) = context.getString(R.string.carlink_diag_log_report_header, AppInfo.versionName,
+internal fun logHeader(context: Context) = AppLanguage.english(context).getString(R.string.carlink_diag_log_report_header, AppInfo.versionName,
     AppInfo.versionCode, AppInfo.carPlayEngineVersion, AppInfo.androidAutoEngineVersion, AppInfo.manufacturer, AppInfo.model,
     AppInfo.androidRelease)
 

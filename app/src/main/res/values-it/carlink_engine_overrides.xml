@@ -2,7 +2,6 @@
 <!-- Italian translations of values/carlink_engine_overrides.xml. Keep every format placeholder. -->
 <resources>
     <!-- DiPlay: CarPlayHostActivity -->
-    <string name="diplay">CarLink</string>
     <string name="back_to_diplay">Torna a CarLink</string>
     <string name="could_not_start_carplay_return_to_diplay_and_check_app_per">Impossibile avviare CarPlay. Torna a CarLink e controlla i permessi dell’app.</string>
     <string name="allow_nearby_devices_for_diplay_in_the_head_unit_s_app_per">Consenti Dispositivi nelle vicinanze per CarLink nei permessi delle app dell’autoradio.</string>
@@ -18,7 +17,6 @@
     <string name="wheel_key_service_description">Consente a CarLink di usare i pulsanti al volante scelti per ingrandire la mappa CarPlay sul quadro strumenti e per muoversi nella schermata CarPlay. Riceve solo le pressioni dei pulsanti e non legge lo schermo.</string>
 
     <!-- DiAuto: AapProjectionActivity's exit menu (two-finger swipe from the edge) and its one-time hint -->
-    <string name="exit_dialog_title">Android Auto</string>
     <string name="exit_dialog_stop">Disconnetti</string>
     <string name="exit_dialog_background">Passa in background</string>
     <string name="gesture_hint">Suggerimento: scorri dal bordo sinistro con due dita per aprire il menu Android Auto.</string>
@@ -27,4 +25,17 @@
     <string name="notification_service_running">Android Auto è pronto</string>
     <string name="boot_loop_paused_generic">Questo dispositivo si è riavviato tre volte di fila poco dopo l’avvio di Android Auto wireless da parte di CarLink, quindi stavolta il wireless è stato lasciato spento. USB funziona comunque. Apri CarLink per riattivarlo.</string>
     <string name="boot_loop_paused_native_wifi_direct">Questo dispositivo si è riavviato tre volte di fila poco dopo l’avvio di Android Auto wireless da parte di CarLink, quindi stavolta il wireless è stato lasciato spento. Su alcune autoradio il chipset Wi-Fi manda in blocco l’intero sistema quando un telefono si unisce a una rete Wi-Fi Direct. Prova l’hotspot dell’auto come metodo wireless. USB funziona comunque.</string>
+    <string name="android_auto_starting">Avvio di Android Auto…</string>
+    <string name="boot_loop_paused_title">Avvio wireless in pausa</string>
+    <string name="connection_interrupted">Connessione persa</string>
+    <string name="connection_interrupted_detail">Nuovo tentativo…</string>
+    <string name="exit">Esci</string>
+    <string name="exit_dialog_pip">Picture-in-Picture</string>
+    <string name="media_session_aa_status_placeholder">Connesso</string>
+    <string name="notification_projection_active">Android Auto è proiettato</string>
+    <string name="renderer_confirm_question">Vedi la schermata di Android Auto?</string>
+    <string name="renderer_confirm_switch">Cambia renderer</string>
+    <string name="renderer_confirm_yes">Sì</string>
+    <string name="renderer_fallback_surface">Il video continuava a bloccarsi, quindi per questa sessione lo schermo è passato a SurfaceView.</string>
+    <string name="shortcut_disconnect_title">Disconnetti</string>
 </resources>

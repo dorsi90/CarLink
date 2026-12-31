@@ -6,13 +6,10 @@
     <string name="carlink_setup_back">Indietro</string>
     <string name="carlink_setup_continue">Continua</string>
     <string name="carlink_setup_step_of">Passaggio %1$d di %2$d</string>
-    <string name="carlink_setup_step_done">Fine</string>
     <string name="carlink_setup_chapter_device">Il tuo dispositivo</string>
     <string name="carlink_setup_chapter_phone">Il tuo telefono</string>
     <string name="carlink_setup_chapter_connect">Collega</string>
     <string name="carlink_setup_chapter_done">Fine</string>
-    <string name="carlink_setup_badge">%1$s · %2$s</string>
-    <string name="carlink_setup_welcome_eyebrow">Benvenuto</string>
     <string name="carlink_setup_welcome_title">Colleghiamo il tuo telefono</string>
     <string name="carlink_setup_welcome_body">CarLink esegue Apple CarPlay per iPhone e Android Auto per telefoni Android, via cavo o senza fili. La configurazione richiede circa due minuti.</string>
     <string name="carlink_setup_welcome_start">Inizia</string>
@@ -33,7 +30,6 @@
     <string name="carlink_setup_phone_title">Quale telefono collegherai?</string>
     <string name="carlink_setup_phone_title_mobile">A quale telefono colleghi questo?</string>
     <string name="carlink_setup_phone_body">Ti mostreremo i passaggi giusti. Non sai? Collegalo e lo scopriremo.</string>
-    <string name="carlink_setup_phone_iphone">iPhone</string>
     <string name="carlink_setup_phone_iphone_detail">Apre Apple CarPlay</string>
     <string name="carlink_setup_phone_android">Telefono Android</string>
     <string name="carlink_setup_phone_android_detail">Apre Android Auto</string>
@@ -47,7 +43,6 @@
     <string name="carlink_setup_cable_instead">Usa invece un cavo</string>
     <string name="carlink_setup_permission_allowed">Consentito</string>
     <string name="carlink_setup_permission_allow">Consenti</string>
-    <string name="carlink_setup_perm_bluetooth">Bluetooth</string>
     <string name="carlink_setup_perm_bluetooth_detail">Trova e associa il telefono, poi lo contatta per la connessione wireless</string>
     <string name="carlink_setup_perm_bluetooth_detail_phone">Trova il telefono e lo sveglia per il wireless</string>
     <string name="carlink_setup_perm_wifi">Dispositivi Wi-Fi nelle vicinanze</string>
@@ -63,7 +58,10 @@
     <string name="carlink_setup_denied_local_network">Senza Rete locale, CarLink non può raggiungere il telefono.</string>
     <string name="carlink_setup_blocked_title">CarLink non può ancora usare %1$s</string>
     <string name="carlink_setup_blocked_body">Android non chiederà più. Apri le impostazioni e consentilo, oppure collega il telefono con un cavo.</string>
-    <string name="carlink_setup_blocked_card">%1$s è disattivato per CarLink</string>
+    <plurals name="carlink_setup_blocked_card">
+        <item quantity="one">%1$s è disattivato per CarLink</item>
+        <item quantity="other">%1$s sono disattivati per CarLink</item>
+    </plurals>
     <string name="carlink_setup_blocked_open">Apri le impostazioni Android</string>
     <string name="carlink_setup_perm_microphone">Microfono</string>
     <string name="carlink_setup_perm_microphone_detail">Siri, Assistente Google e telefonate</string>
@@ -118,7 +116,6 @@
     <string name="carlink_setup_other_app_title">Disattiva prima %1$s</string>
     <string name="carlink_setup_other_app_body">%1$s è attiva e prende il telefono prima che CarLink possa farlo. Disattivala nelle info app, poi torna qui.</string>
     <string name="carlink_setup_other_app_card">%1$s è abilitata</string>
-    <string name="carlink_setup_other_app_card_detail">Due app di proiezione sullo stesso telefono si bloccano a vicenda.</string>
     <string name="carlink_setup_other_app_action">Apri impostazioni di %1$s</string>
     <string name="carlink_setup_other_app_anyway">Continua comunque</string>
     <string name="carlink_setup_pair_accept_iphone">Accetta “Usa CarPlay” sull’iPhone</string>
@@ -150,4 +147,8 @@
     <string name="carlink_setup_finish_body">Possono aspettare, ma ciascuna rende CarLink più fluido. Un tocco per ciascuna.</string>
     <string name="carlink_setup_finish_card">Completa configurazione (%1$d)</string>
     <string name="carlink_setup_finish_card_detail">Consenti ciò che hai saltato</string>
+    <string name="carlink_setup_other_app_pause">Metti in pausa %1$s</string>
+    <string name="carlink_setup_other_app_zlink_body">%1$s prende la porta USB quando colleghi un telefono. Mettilo in pausa qui; puoi riattivarlo in Impostazioni › Connessione.</string>
+    <string name="carlink_setup_size_both">Questo imposta la dimensione di %1$s e %2$s.</string>
+    <string name="carlink_setup_size_engine_only">Questo imposta la dimensione di %1$s. %2$s mantiene la propria, in Impostazioni.</string>
 </resources>

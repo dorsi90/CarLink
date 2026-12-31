@@ -18,4 +18,12 @@ object UpdatePolicy {
      */
     fun sessionQuiet(state: SessionState, pendingSwitch: SessionRequest?): Boolean =
         pendingSwitch == null && (state is SessionState.Idle || state is SessionState.Failed)
+
+    /**
+     * May the update dialog open by itself now? Only when nothing else asks something: no session or
+     * phone switch, no failure on Home ([onHome]; the driver is busy with that), and no other question
+     * ([otherQuestion]: which phone, or "Wi-Fi Direct restarted this stereo").
+     */
+    fun offerNow(state: SessionState, pendingSwitch: SessionRequest?, otherQuestion: Boolean, onHome: Boolean): Boolean =
+        sessionQuiet(state, pendingSwitch) && !otherQuestion && !(onHome && state is SessionState.Failed)
 }

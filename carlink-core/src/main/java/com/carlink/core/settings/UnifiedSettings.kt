@@ -36,6 +36,8 @@ data class UnifiedSettings(
     val labUnlocked: Boolean = false,
     /** Learned steering-wheel buttons ([WheelKeys]); applies from the next connection. */
     val wheelKeys: Map<WheelAction, Int> = emptyMap(),
+    /** Buttons that do nothing in CarPlay and Android Auto ([WheelKeys.ignore]). */
+    val ignoredWheelKeys: Set<Int> = emptySet(),
     /** Sound levels in dB against the engines' own ([AudioLevels.PLAYBACK_DB]); from the next connection. */
     val mediaLevelDb: Int = 0,
     val navigationLevelDb: Int = 0,
@@ -44,6 +46,10 @@ data class UnifiedSettings(
     val callAudioAsMedia: Boolean = false,
     /** Press play once a session is back when the phone was playing music as the last one ended. */
     val resumeMusic: Boolean = false,
+    /** Sign CarPlay with this device's own MFi chip over I2C (issue #39), such as an AI box's. */
+    val useBoardMfi: Boolean = false,
+    /** The `/dev/i2c-N` where [useBoardMfi] found the chip; empty until found. Saved with [UnifiedSettingsStore.saveBoardMfiPath] only. */
+    val boardMfiPath: String = "",
     /** CarPlay lowers its own music while a navigation prompt plays (GitHub #83). */
     val duckMusicForDirections: Boolean = true,
     /** CarPlay's Same Wi-Fi reaches the network over this screen's wired Ethernet, not its Wi-Fi (GitHub #87). */
@@ -75,10 +81,34 @@ data class UnifiedSettings(
         Engine.ANDROID_AUTO -> copy(androidAutoSize = size)
         null -> copy(interfaceSize = size, androidAutoSize = size)
     }
+
+    /**
+     * Setup's size step: the engine whose size alone it sets ([withSize]), or null when it sets both. Both
+     * while CarPlay's and Android Auto's sizes are the same preset, as on a fresh install, so the size chosen
+     * with one phone also fits the other. The connected [engine]'s only once they differ, or when they are
+     * Custom: two Custom sizes are separate Advanced values (a CarPlay width, Android Auto's dpi).
+     * No phone ([engine] null) sets both. Setup keeps the answer in a [SetupSizeScope], not on each tap.
+     */
+    fun setupSizeEngineOnly(engine: Engine?): Engine? =
+        engine.takeIf { interfaceSize != androidAutoSize || interfaceSize == InterfaceSize.CUSTOM }
+
+    /**
+     * Setup's size decision for [engine], the phone connected now. [previous] is kept while no phone is connected
+     * (a phone that drops and comes back) or the same one is: a tap that made the sizes equal must not make the
+     * next tap set both. Decided again only when a different phone connects (#182 review).
+     */
+    fun setupSizeScope(previous: SetupSizeScope?, engine: Engine?): SetupSizeScope =
+        if (previous != null && (engine == null || engine == previous.decidedFor)) previous
+        else SetupSizeScope(engine, setupSizeEngineOnly(engine))
 }
 
-/** [security] is "OPEN" or "" (unknown); [lastUsed] is when a saved Same Wi-Fi network was last saved. */
-data class WifiDetails(val ssid: String = "", val password: String = "", val security: String = "", val lastUsed: Long = 0)
+/** Setup's size step: decided for [decidedFor] (null: no phone yet), it sets [engineOnly]'s size, or both when null. */
+data class SetupSizeScope(val decidedFor: Engine?, val engineOnly: Engine?)
+
+/** [security] is [OPEN] (the driver saved it without a password) or "" (unknown); [lastUsed] is when a saved Same Wi-Fi network was last saved. */
+data class WifiDetails(val ssid: String = "", val password: String = "", val security: String = "", val lastUsed: Long = 0) {
+    companion object { const val OPEN = "OPEN" }
+}
 
 /** [HEADUNIT_SERVER] is Android Auto only; CarPlay treats it as [AUTOMATIC]. */
 enum class ConnectionMethod { AUTOMATIC, SAME_WIFI, CAR_HOTSPOT, WIFI_DIRECT, HEADUNIT_SERVER }
@@ -89,10 +119,11 @@ enum class Picture { AUTOMATIC, BEST, BALANCED, LIGHT, CUSTOM }
 /** [EXTRA_LARGE] for screens read from further away (GitHub #83); [CUSTOM] when Advanced set exact per-engine values. */
 enum class InterfaceSize { SMALL, MEDIUM, LARGE, EXTRA_LARGE, CUSTOM }
 
-enum class DayNight { AUTOMATIC, DAY, NIGHT, SCHEDULE }
+/** [SYSTEM]: Android's dark theme, which many stereos switch with the headlights, and nothing else. */
+enum class DayNight { AUTOMATIC, SYSTEM, DAY, NIGHT, SCHEDULE }
 
 /** CarPlay's music buffer: lower keeps sound in step with the picture, higher rides out Wi-Fi gaps. */
-enum class AudioDelay { LOW, NORMAL, HIGH }
+enum class AudioDelay { LOW, NORMAL, HIGH, VERY_HIGH }
 
 /** Main-process storage for [UnifiedSettings]. */
 class UnifiedSettingsStore(context: Context) {
@@ -100,6 +131,10 @@ class UnifiedSettingsStore(context: Context) {
     private val prefs = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     // The single entry older versions kept loads as the first saved network (migration).
+    /** False: [UnifiedSettings.rightHandDrive] is what the stereo reported, or the default. */
+    val driveSideChosen: Boolean get() =
+        prefs.getBoolean(KEY_DRIVE_SIDE_CHOSEN, false) || prefs.getBoolean("right_hand_drive", false) // as in driveSide()
+
     fun load(): UnifiedSettings {
         val savedWifis = SameWifiNetworks.merge(SameWifiNetworks.decode(prefs.getString("home_wifis", null)),
             WifiDetails(prefs.getString("home_wifi_ssid", "")!!, prefs.getString("home_wifi_password", "")!!))
@@ -126,11 +161,14 @@ class UnifiedSettingsStore(context: Context) {
         showAdvanced = prefs.getBoolean("show_advanced", false),
         labUnlocked = prefs.getBoolean("lab_unlocked", false),
         wheelKeys = WheelKeys.decode(prefs.getString("wheel_keys", null)),
+        ignoredWheelKeys = WheelKeys.decodeIgnored(prefs.getString("wheel_keys_ignored", null)),
         mediaLevelDb = prefs.getInt("media_level_db", 0),
         navigationLevelDb = prefs.getInt("navigation_level_db", 0),
         callLevelDb = prefs.getInt("call_level_db", 0),
         callAudioAsMedia = prefs.getBoolean("call_audio_as_media", false),
         resumeMusic = prefs.getBoolean("resume_music", false),
+        useBoardMfi = prefs.getBoolean("use_board_mfi", false),
+        boardMfiPath = prefs.getString("board_mfi_path", "")!!,
         duckMusicForDirections = prefs.getBoolean("duck_music_directions", true),
         sameWifiWired = prefs.getBoolean("same_wifi_wired", false),
         micGainDb = prefs.getInt("mic_gain_db", 0),
@@ -173,11 +211,13 @@ class UnifiedSettingsStore(context: Context) {
             .putBoolean("show_advanced", settings.showAdvanced)
             .putBoolean("lab_unlocked", settings.labUnlocked)
             .putString("wheel_keys", WheelKeys.encode(settings.wheelKeys))
+            .putString("wheel_keys_ignored", WheelKeys.encodeIgnored(settings.ignoredWheelKeys))
             .putInt("media_level_db", settings.mediaLevelDb)
             .putInt("navigation_level_db", settings.navigationLevelDb)
             .putInt("call_level_db", settings.callLevelDb)
             .putBoolean("call_audio_as_media", settings.callAudioAsMedia)
             .putBoolean("resume_music", settings.resumeMusic)
+            .putBoolean("use_board_mfi", settings.useBoardMfi)
             .putBoolean("duck_music_directions", settings.duckMusicForDirections)
             .putBoolean("same_wifi_wired", settings.sameWifiWired)
             .putInt("mic_gain_db", settings.micGainDb)
@@ -191,6 +231,11 @@ class UnifiedSettingsStore(context: Context) {
 
     private inline fun <reified T : Enum<T>> enumOr(name: String?, default: T): T =
         name?.let { runCatching { enumValueOf<T>(it) }.getOrNull() } ?: default
+
+    /** Where the MFi chip was found, or empty. Not part of [save]: the search ends in the background, and a copy loaded before must not undo it. */
+    fun saveBoardMfiPath(path: String) {
+        prefs.edit().putString("board_mfi_path", path).apply()
+    }
 
     /** The driver side an FYT/Joying stereo reported (HeadUnitSignals); the default until the driver chooses. */
     fun saveStereoDriveSide(right: Boolean) {

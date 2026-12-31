@@ -1,8 +1,13 @@
 # Troubleshooting
 
 What to do when CarLink waits, fails or behaves unexpectedly. Headings use the wording Home
-shows, so you can search this page for the message on your screen. When Home offers a one-tap fix
-(**Turn on**, **Allow**, **Use Wi-Fi Direct**, **Open settings**), try that first.
+shows, so you can search this page for the message on your screen. The blue button is the most likely
+fix, so try that first; **Other things to try** beside it lists the rest. Every message with its fixes
+is in [FAILURES.md](FAILURES.md).
+
+**Use Wi-Fi Direct once** connects over this screen's own link for that attempt only. Your connection type
+stays as it was. Once connected, Home says so and offers **Keep using it**, which makes Wi-Fi Direct your
+connection type.
 
 ## While connecting
 
@@ -20,14 +25,20 @@ it unlocked and near the screen; Android Auto starts by itself once it connects.
 screen ("Use CarPlay", or Android Auto's screens). If nothing happens, unplug it and plug it in
 again. **"USB connection failed"**: try another cable.
 
-**"Your phone didn't answer"** or **"Bluetooth connection failed".** Unlock the phone and make
+**"The USB connection keeps dropping" with an iPhone on the cable.** The USB port may be too weak to charge
+the iPhone normally. Tap **Choose less charging** and pick **Low (0.5 A)**; that cured it on one stereo (#97).
+The same setting is in **Settings › Connection › Advanced › iPhone charging over USB**. If the iPhone
+flashes "Allow CarPlay while locked?" for a moment as it drops, that question is not the cause. Otherwise
+try another cable or USB port.
+
+**"Your phone didn't answer"**, **"Your iPhone didn't answer"** or **"Bluetooth connection failed".** Unlock the phone and make
 sure its Bluetooth is on and connected to this screen. On the phone, turn Bluetooth off and on.
 If it keeps failing, forget this screen in the phone's Bluetooth settings and pair again.
 
 **"Wireless isn't available on this stereo yet".** This stereo's Bluetooth is a separate module
 run by the stereo's own firmware (common on FYT and ZLink-type units), and apps cannot use it, so
 neither CarPlay nor Android Auto can start wirelessly. Re-pairing or turning Bluetooth off and on
-does not help. Connect the phone with a USB cable (**How to connect** shows how); it works the
+does not help. Connect the phone with a USB cable (**Use a USB cable** shows how); it works the
 same. Diagnostics shows **Car stereo Bluetooth is a separate module** with what was found. To help
 add wireless for your stereo, tap **Share log** in Diagnostics and
 [open an issue](https://github.com/dorsi90/CarLink/issues/new/choose): the log says which kind
@@ -36,16 +47,27 @@ of module it is. Details: [design/EXTERNAL_BLUETOOTH.md](../design/EXTERNAL_BLUE
 **Trying wireless Android Auto through the stereo's module (experimental).** Settings ›
 Connection › **Advanced** › **Wireless through the stereo's Bluetooth module (experimental)**
 (shown only on such stereos) lets Android Auto talk to the phone through the stereo's own module
-instead. It is off by default and not yet tested on a real stereo. On an FYT stereo, first disable
-the stereo's own **Car Link** app (`com.syu.carlink`) in Android Settings › Apps; CarLink does not
-do it for you. Then pair the phone with the stereo as usual, tap **Connect**, and afterwards send
+instead. It is on by default. It works on some stereos (see
+[stereos confirmed on a module route](../design/EXTERNAL_BLUETOOTH.md#stereos-confirmed-on-a-module-route));
+others are still untested. On an FYT stereo, first disable
+the stereo's own **Car Link 2.0** app (`com.syu.carlink`): Settings › Connection › **Freeze the
+stereo's Car Link 2.0**, or **Freeze Car Link 2.0** on the screen that says the stereo's Bluetooth is busy.
+CarLink uses the stereo's own ADB or root for it, so turn on **USB debugging** (and **ADB over network**, if there
+is one) in the stereo's Developer options when it asks for it. Freezing is Android's own Disable: nothing is
+deleted, and its own CarPlay and Android Auto don't work until you unfreeze it with the same switch. Do that
+before you uninstall CarLink. Without ADB or root, choose **Disable** on the app's page in Android Settings, or
+**Force stop** where Disable is missing. Force stop may not last: FYT's system app can start Car Link 2.0 again
+within seconds. [App Manager](https://github.com/MuntashirAkon/AppManager) (free, open source) can freeze it too,
+but needs the same ADB or root access (suggested by @wipika in #126). Then pair the phone with the stereo as usual, tap **Connect**, and afterwards send
 **Share log** from Diagnostics, whether it worked or not: the log shows the last step reached
-([step by step](../design/EXTERNAL_BLUETOOTH.md#trying-it-on-a-stereo-step-by-step)). CarPlay is not
-covered.
+([step by step](../design/EXTERNAL_BLUETOOTH.md#trying-it-on-a-stereo-step-by-step)). Wireless
+CarPlay also goes through the module on stereos that pass the phone's data through a ZJ socket
+(Topway units), and experimentally through `/dev/rf_serial` on FYT units.
 
-**"Couldn't reach the stereo's Bluetooth module".** The experimental setting above is on, but the
-module did not answer: on an FYT stereo the stereo's own Car Link app is usually still enabled;
-otherwise this stereo's module is not one CarLink can talk to yet. Turn the setting off and use the
+**"The stereo's Bluetooth is busy or blocked"** or **"Couldn't reach the stereo's Bluetooth module".** The
+experimental setting above is on, but the module did not answer. On an FYT stereo the stereo's own Car Link
+app is usually still enabled: tap **Freeze Car Link 2.0**, and
+CarLink tries again. Otherwise this stereo's module is not one CarLink can talk to yet. Turn the setting off and use the
 USB cable, and share the log from Diagnostics so support can be added.
 
 **Android Auto 17.8: phone shows "Connecting to Android Auto" then gives up.** Android Auto
@@ -62,7 +84,13 @@ hands-free device, so answer calls on the Android Auto screen. Details:
 [DA§4.2](dissection/DIAUTO.md#42-the-poke-connectionnativeaahandshakemanagerkt591-788-aapbluetoothwakepolicykt).
 
 **"Pair your iPhone first" / "This phone isn't paired".** Wireless needs pairing once, started on
-the phone (its Bluetooth settings, tap this screen's name). A cable works without pairing.
+the phone (its Bluetooth settings, tap this screen's name). A USB cable needs no pairing.
+
+**"Restart Android Auto's head unit server".** **Android Auto on this screen** and the head unit
+server connection use a server inside the Android Auto app. It took CarLink's connection and never
+answered, and it doesn't recover from that by itself. In Android Auto's settings, open the ⋮ menu,
+tap **Stop head unit server**, then **Start head unit server**. If it stays silent, open Android's
+Settings › Apps › Android Auto, tap **Force stop**, then start the server again.
 
 ## Wi-Fi and networks
 
@@ -73,18 +101,35 @@ connected to a network.
 
 **"Add your Wi-Fi password".** Same Wi-Fi is chosen in Settings › Connection and CarLink does not
 have the network's name or password yet. Tap **Add password** and type it (or use Settings ›
-Connection); CarLink checks again as soon as it is saved.
+Connection); CarLink checks again as soon as it is saved. An open network needs no password: leave it
+empty. If the name shown is wrong, tap **Change network name**; the new name takes the old one's place.
+If the phone then can't join a network saved without a password, Home offers **Add password** again.
 
 **"This screen isn't on your Wi-Fi".** Same Wi-Fi is chosen, but this screen is on another network
 than the one saved in Settings › Connection, or on none. Tap **Open Wi-Fi** and join it, or **Use
-Wi-Fi Direct**.
+Wi-Fi Direct once**.
 
-**"Your iPhone couldn't reach this screen".** You are using Same Wi-Fi and the router blocks the
-link CarPlay needs (mDNS/Bonjour between clients; many home and mobile routers do). Tap **Use
-Wi-Fi Direct**, or plug in with a cable.
+**"Couldn't connect over Wi-Fi" on Same Wi-Fi.** The iPhone got the Wi-Fi details but never opened
+CarPlay on this screen. Tap **Use Wi-Fi Direct once**, or plug in with a cable. To stay on Same Wi-Fi,
+try setting the router's security to WPA2 only: on the test network it fails whenever the router is
+in WPA2+WPA3 mixed mode, for a reason not known yet, and WPA2 only is not confirmed as the cure.
+Also check that both devices are on the same network, not a guest network, and that the router does
+not keep its clients apart (client or AP isolation).
+
+**Automatic never uses Wi-Fi Direct.** Once a stereo has answered that it doesn't support Wi-Fi
+Direct, Automatic skips it and uses the car hotspot. If you think it does work there, choose
+**Wi-Fi Direct** as the connection type in **Settings › Connection**: CarLink then tries it again,
+and once it connects, Automatic uses it again too.
 
 **"Your phone couldn't join the Wi-Fi".** Check the Wi-Fi password in **Settings › Connection**,
 or switch the connection type to Wi-Fi Direct.
+
+**"The Wi-Fi is your phone's hotspot".** Same Wi-Fi is chosen, but this screen's Wi-Fi is the
+hotspot of the phone that should connect, and a phone can't join its own hotspot. Tap **Use Wi-Fi
+Direct**, or put this screen on another network. CarLink stops the start only when it is sure (an
+iPhone's hotspot with that iPhone's name). Otherwise it says so after a failure, as "If "…" is your
+phone's own hotspot". Android Auto's head unit server uses the phone's hotspot on purpose and is not
+affected.
 
 **"The car hotspot is off" / "Add the car hotspot".** Turn the hotspot on in the car's settings
 and add its name and password once (**Add password** on Home), or plug your phone in with a cable.
@@ -197,9 +242,9 @@ when the ignition went off. So leave CarLink (or CarPlay/Android Auto) in front 
 off, or make CarLink the home screen as above. On FYT, CarLink also asks the stereo's own Car Link
 app to let go of the phone and takes over the stereo's audio source when a session starts, so the
 steering-wheel media buttons go to CarPlay or Android Auto. If wired CarPlay does not start on an
-FYT stereo, report the value of `persist.lsec.iphone_usb` (Settings › About › Report a problem
-includes the stereo model): when it is on, the firmware starts its own iPhone service on every
-iPhone plug.
+FYT stereo, share the log from Diagnostics (Share log includes the stereo model) and report the
+value of `persist.lsec.iphone_usb`: when it is on, the firmware starts its own iPhone service on
+every iPhone plug.
 
 **Android Auto drops after about 3 minutes on an aftermarket stereo.** A bug in the Android Auto
 app on the phone, fixed by Google in Android Auto 17.4
@@ -245,6 +290,8 @@ itself.
 **Share the connection log:**
 
 1. Reproduce it, then open **Diagnostics** (at the foot of the Settings rail) and tap **Share log**. The log
+   starts with a short summary (the stereo's Android version, the last connection tries, changed
+   settings, Wi-Fi, other CarPlay apps), without network or phone names. Then it
    merges CarPlay, Android Auto and CarLink's own decisions, with addresses hidden. It ends with
    CarLink's own lines from Android's system log (a crash or a freeze shows there), with names,
    addresses and identifiers hidden and any line that could hold a password left out.

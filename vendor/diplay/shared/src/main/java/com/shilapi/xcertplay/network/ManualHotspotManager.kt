@@ -25,7 +25,7 @@ import java.util.Collections
  * configuration, in which case the caller-supplied credentials remain authoritative and the iAP2
  * channel is reported as zero ("auto").
  *
- * Android's Wi-Fi service is optional here. Some head units run Android as a guest with no Wi-Fi service at
+ * CarLink: upstream #1400. Android's Wi-Fi service is optional here. Some head units run Android as a guest with no Wi-Fi service at
  * all (#294), and on others the hotspot lives outside Android on a VLAN (#1392). The service only ever gave
  * evidence about a hotspot the car owns, so without it every such read answers "not readable" and the rest
  * works as before: an interface entered by hand is used as it is, and with none entered the usual interface
@@ -43,6 +43,7 @@ class ManualHotspotManager(
     private val onDiagnostic: (String) -> Unit = {},
     private val isCancelled: () -> Boolean = { false },
     private val preferredInterface: String? = null,
+    private val restartStuck: (() -> Boolean)? = null, // CarLink
 ) : WirelessHotspotManager {
     private val appContext = context.applicationContext
     private val interfaces = ManualHotspotInterfaces(appContext, onDiagnostic, preferredInterface)
@@ -50,7 +51,7 @@ class ManualHotspotManager(
     private var confirmed: HotspotSelection? = null
     private var lastSampleLog = emptyList<String>()
     // Null when this Android has no Wi-Fi service (#294); see the class comment.
-    private val wifiManager: WifiManager? = appContext.getSystemService(WifiManager::class.java)
+    private val wifiManager: WifiManager? = appContext.getSystemService(WifiManager::class.java) // CarLink: upstream #1400
     private val expectedSsid = ssid
     private val passphrase = passphrase
     private val expectedBand = band
@@ -82,7 +83,7 @@ class ManualHotspotManager(
         }
         require(timeoutMillis > 0) { "timeoutMillis must be positive" }
 
-        if (wifiManager == null) onDiagnostic(ManualHotspotLines.noWifiService(interfaceEntered = !preferredInterface.isNullOrBlank()))
+        if (wifiManager == null) onDiagnostic(ManualHotspotLines.noWifiService(interfaceEntered = !preferredInterface.isNullOrBlank())) // CarLink: upstream #1400
         val readConfiguration = readApConfiguration()
         val companion = readConfiguration != null &&
             isFiveGhzCompanion(apSsid = readConfiguration.ssid, expectedSsid = expectedSsid)
@@ -114,7 +115,8 @@ class ManualHotspotManager(
             pause = { millis -> synchronized(waitLock) { if (!closed && !isCancelled()) waitLock.wait(millis) } },
             log = {},
             configuredInterface = preferredInterface,
-            wifiServicePresent = wifiManager != null,
+            wifiServicePresent = wifiManager != null, // CarLink: upstream #1400
+            restartStuck = restartStuck, // CarLink
         ).await(timeoutMillis)
         confirmed = selected
         onDiagnostic("hotspot interface confirmed iface=${selected.name} index=${selected.index} atNs=${System.nanoTime()}")
@@ -243,7 +245,7 @@ class ManualHotspotManager(
 
     private fun frequencyFromConnectionInfo(): Int? {
         val connectionInfo = try {
-            wifiManager?.connectionInfo
+            wifiManager?.connectionInfo // CarLink: upstream #1400
         } catch (_: SecurityException) {
             null
         } ?: return null
@@ -254,7 +256,7 @@ class ManualHotspotManager(
     private fun frequencyFromScanResult(localInterface: LocalHotspotInterface): Int? {
         val localBssid = localInterface.hardwareAddress ?: return null
         val scanResults = try {
-            wifiManager?.scanResults ?: return null
+            wifiManager?.scanResults ?: return null // CarLink: upstream #1400
         } catch (_: SecurityException) {
             return null
         }
@@ -267,12 +269,12 @@ class ManualHotspotManager(
 
     @SuppressLint("PrivateApi")
     private fun readApConfiguration(): ManualApConfiguration? {
-        val wifi = wifiManager ?: return null
+        val wifi = wifiManager ?: return null // CarLink: upstream #1400
         return readSoftApConfiguration(wifi) ?: readLegacyApConfiguration(wifi)
     }
 
     @SuppressLint("PrivateApi")
-    private fun readSoftApConfiguration(wifi: WifiManager): ManualApConfiguration? {
+    private fun readSoftApConfiguration(wifi: WifiManager): ManualApConfiguration? { // CarLink: upstream #1400
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
         return try {
             val method = WifiManager::class.java.getMethod("getSoftApConfiguration")
@@ -311,7 +313,7 @@ class ManualHotspotManager(
     }
 
     @SuppressLint("PrivateApi")
-    private fun readLegacyApConfiguration(wifi: WifiManager): ManualApConfiguration? {
+    private fun readLegacyApConfiguration(wifi: WifiManager): ManualApConfiguration? { // CarLink: upstream #1400
         return try {
             val method = WifiManager::class.java.getMethod("getWifiApConfiguration")
             val configuration = method.invoke(wifi) as? WifiConfiguration
@@ -412,7 +414,7 @@ class ManualHotspotManager(
 }
 
 /**
- * What the saved car hotspot writes when Android has no Wi-Fi service (#294). Fixed words only: the report drops a
+ * CarLink: upstream #1400. What the saved car hotspot writes when Android has no Wi-Fi service (#294). Fixed words only: the report drops a
  * line that holds a credential word or a "…name=" field, and the interface itself is already on the
  * "hotspot interface confirmed" line.
  */

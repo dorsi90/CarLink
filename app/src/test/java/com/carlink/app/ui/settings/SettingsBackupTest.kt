@@ -11,15 +11,18 @@ import com.carlink.core.settings.AdvancedSettings
 import com.carlink.core.settings.AudioDelay
 import com.carlink.core.settings.CarBrand
 import com.carlink.core.settings.CarLinkPreferences
+import com.carlink.core.settings.CarPlaySoftwareVideo
 import com.carlink.core.settings.ConnectionMethod
 import com.carlink.core.settings.Control
 import com.carlink.core.settings.DayNight
+import com.carlink.core.settings.EngineAccess
 import com.carlink.core.settings.InterfaceSize
 import com.carlink.core.settings.Picture
 import com.carlink.core.settings.UnifiedSettings
 import com.carlink.core.settings.UnifiedSettingsStore
 import com.carlink.core.settings.WheelAction
 import com.carlink.core.settings.WifiDetails
+import com.shilapi.xcertplay.media.HostVideo
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -45,7 +48,7 @@ class SettingsBackupTest {
         picture = Picture.BEST, interfaceSize = InterfaceSize.LARGE, androidAutoSize = InterfaceSize.SMALL, dayNight = DayNight.SCHEDULE,
         nightStartMinute = 20 * 60, nightEndMinute = 6 * 60, rightHandDrive = true, soundThroughCarBluetooth = true,
         audioDelay = AudioDelay.HIGH, sendCarLocation = false, bydDirections = false, showAdvanced = true, labUnlocked = true,
-        wheelKeys = mapOf(WheelAction.VOICE to 231), mediaLevelDb = -3, navigationLevelDb = 9, callLevelDb = 3,
+        wheelKeys = mapOf(WheelAction.VOICE to 231), ignoredWheelKeys = setOf(87, 88), mediaLevelDb = -3, navigationLevelDb = 9, callLevelDb = 3,
         callAudioAsMedia = true, resumeMusic = true, duckMusicForDirections = false, sameWifiWired = true, micGainDb = 6,
         customSizePercent = 120, androidAutoBack = false, shareBattery = true, evModel = EvCarModel.DOLPHIN_45,
         chargingPlugs = EvPlugs.GB_T,
@@ -58,7 +61,7 @@ class SettingsBackupTest {
             interfaceScale = 1.3f; floatingSwitcher = false
         }
         CarLinkPreferences(app).apply {
-            autoConnectUsb = false; autoConnectBluetooth = !autoConnectBluetooth; startOnBoot = !startOnBoot
+            autoConnectUsb = false; autoConnectBluetooth = !autoConnectBluetooth; startOnBoot = !startOnBoot; turnBluetoothOn = true
             wirelessOnExternalBluetooth = !wirelessOnExternalBluetooth; useAndroidBluetooth = !useAndroidBluetooth
             androidAutoOnScreen = !androidAutoOnScreen; rootMode = true
         }
@@ -67,6 +70,23 @@ class SettingsBackupTest {
     private fun backupFile(advanced: String) = """{"format":"carlink-settings","version":1,"advanced":$advanced}"""
 
     private fun wipe() = listOf("carlink_unified", "carlink").forEach { app.getSharedPreferences(it, 0).edit().clear().commit() }
+
+    @Test fun whatCarLinkSwitchedOnByItselfIsNotAChoiceToRestore() {
+        val text = SettingsBackup.export(app, null, mapOf("cp_avc_sw" to Control.Toggle.AUTOMATIC), withPasswords = false)
+        val backup = SettingsBackup.parse(text)
+        assertEquals(emptyMap<String, String>(), backup.advanced)
+        assertEquals(emptyList<String>(), backup.skipped)
+    }
+
+    @Test fun aBackupsOffKeepsWhatCarLinkSwitchedOnByItself() {
+        CarPlaySoftwareVideo.remember(app, HostVideo.AvcMemory(softwareRuns = 1, serviceDied = true))
+        val row = AdvancedSettings.all.first { it.id == "cp_avc_sw" }
+        val access = EngineAccess(app)
+        restoreEngineValue(access, row, "false")
+        assertTrue(CarPlaySoftwareVideo.automatic(app))
+        writeEngineValue(access, row, "false") // the driver's own switch
+        assertFalse(CarPlaySoftwareVideo.automatic(app))
+    }
 
     @Test fun everyValueSurvivesARoundTrip() {
         setUp()
@@ -87,7 +107,7 @@ class SettingsBackupTest {
         assertFalse(CarLinkPreferences(app).autoConnectUsb)
         // Every exported value is back as it was, in its own file.
         val settings = JSONObject(text).getJSONObject("settings")
-        assertEquals("every CarLink screen and start preference set above", 11, settings.getJSONObject("carlink").length())
+        assertEquals("every CarLink screen and start preference set above", 12, settings.getJSONObject("carlink").length())
         settings.keys().forEach { file ->
             val stored = app.getSharedPreferences(file, 0).all
             val section = settings.getJSONObject(file)
@@ -137,7 +157,7 @@ class SettingsBackupTest {
         val width = AdvancedSettings.all.first { it.id == "cp_width" }
         val backup = SettingsBackup.parse(backupFile("""{"cp_width":"235"}"""))
         assertEquals(mapOf("cp_width" to "235"), backup.advanced)
-        assertEquals("235 mm", advancedValueLabel(width, "235"))
+        assertEquals("235 mm", advancedValueLabel(width, "235")?.of(app))
         val choice = width.control as Control.Choice
         assertTrue("the sheet offers the current custom width", advancedOptions(choice, "235").any { it.value == "235" })
         assertEquals(choice.options, advancedOptions(choice, "180"))

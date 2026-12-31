@@ -525,62 +525,11 @@ private fun ColumnScope.HeroCopy(mode: HomeMode, ui: HomeUi, actions: HomeAction
 /** One failure action mapped for the Instrument stage. */
 private class DialFailureAction(val text: String, @DrawableRes val icon: Int, val onClick: () -> Unit)
 
-/** Problems whose "Use Wi-Fi Direct" fix also connects again. */
-private val WIFI_RETRY_PROBLEMS = setOf(LinkProblem.PHONE_REFUSED_WIFI, LinkProblem.PHONE_NEVER_REACHED_CAR,
-    LinkProblem.PHONE_DID_NOT_JOIN, LinkProblem.CAR_WIFI_SETUP_FAILED)
-
 @Composable
 private fun FailureActions(ui: HomeUi, actions: HomeActions, local: HomeLocal) {
-    val problem = ui.home.link.problem
-    val context = LocalContext.current
-    val buttons = failureActionsFor(ui).mapNotNull { action ->
-        when (action) {
-            FailureAction.ONE_TAP_FIX -> oneTapFix(problem)?.let { (label, icon) ->
-                DialFailureAction(stringResource(label), icon) { problem?.let(actions::fix) }
-            }
-            FailureAction.USE_DIRECT -> {
-                val label = stringResource(R.string.carlink_home_fix_use_direct)
-                DialFailureAction(label, R.drawable.carlink_ic_p2p) {
-                    // Refused / never reached: the fix also connects again.
-                    if (problem in WIFI_RETRY_PROBLEMS && problem != null) actions.fix(problem)
-                    else actions.setConnectionMethod(ConnectionMethod.WIFI_DIRECT)
-                }
-            }
-            FailureAction.TRY_DIRECT_AGAIN -> {
-                val label = stringResource(R.string.carlink_diag_p2p_try_again)
-                DialFailureAction(label, R.drawable.carlink_ic_p2p) {
-                    WifiDirectCrashGuard.tryAgain(context)
-                    actions.retry()
-                }
-            }
-            // Never given: ask for it right here; saving connects again.
-            FailureAction.ENTER_WIFI -> DialFailureAction(stringResource(R.string.carlink_home_same_wifi_enter),
-                R.drawable.carlink_ic_lock, local.wifiPassword)
-            FailureAction.PAIR -> DialFailureAction(stringResource(R.string.carlink_home_pair_action),
-                R.drawable.carlink_ic_bluetooth, actions::pairPhone)
-            FailureAction.BLUETOOTH_SETTINGS -> DialFailureAction(stringResource(R.string.carlink_home_open_bluetooth_settings),
-                R.drawable.carlink_ic_bluetooth, actions::openBluetoothSettings)
-            // Coming back from Android Auto's settings tries again by itself (rememberProblemFix).
-            FailureAction.AA_SETTINGS -> DialFailureAction(stringResource(R.string.carlink_home_open_aa_settings),
-                R.drawable.carlink_ic_settings) { problem?.let(actions::fix) }
-            FailureAction.CABLE_HELP -> DialFailureAction(stringResource(R.string.carlink_home_how_to_connect),
-                R.drawable.carlink_ic_usb, local.cableHelp)
-            FailureAction.SCREEN_BLUETOOTH -> DialFailureAction(stringResource(R.string.carlink_home_use_screen_bt),
-                R.drawable.carlink_ic_tablet_android, actions::chooseBluetooth)
-            FailureAction.REPAIR -> DialFailureAction(stringResource(R.string.carlink_repair_action),
-                R.drawable.carlink_ic_bluetooth_searching, local.repair)
-            FailureAction.RETRY -> DialFailureAction(stringResource(R.string.carlink_home_try_again),
-                R.drawable.carlink_ic_refresh, actions::retry)
-            FailureAction.DIAGNOSTICS -> DialFailureAction(stringResource(R.string.carlink_home_diagnostics),
-                R.drawable.carlink_ic_monitor_heart) { actions.navigate(Route.DIAGNOSTICS) }
-            FailureAction.DISMISS -> DialFailureAction(stringResource(R.string.carlink_home_back),
-                R.drawable.carlink_ic_check, actions::dismissFailure)
-            FailureAction.USE_CURRENT_WIFI -> wifiMismatch(ui.network)?.let { (joined, _) ->
-                DialFailureAction(stringResource(R.string.carlink_home_use_wifi_instead, isolate(joined)),
-                    R.drawable.carlink_ic_wifi, local.wifiPassword)
-            }
-        }
-    }
+    val fixes = failureActionsFor(ui).mapNotNull { failureFix(it, ui, actions, local) }
+    val buttons = fixes.map { DialFailureAction(it.text, it.icon, it.onClick) } +
+        DialFailureAction(stringResource(R.string.carlink_home_back), R.drawable.carlink_ic_check, actions::dismissFailure)
     buttons.forEachIndexed { index, button ->
         if (index == 0) IonButton(button.text, button.onClick, icon = button.icon)
         else GlassButton(button.text, button.onClick, icon = button.icon)

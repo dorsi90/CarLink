@@ -57,6 +57,9 @@ internal fun updateEntries(): List<GalleryEntry> = with(HomeFakes) {
                 UpdateDialog(UpdateState.UpToDate, previewFacts.versionName, GalleryUpdateActions)
             }
         },
+        GalleryEntry("about", "updates-beta", configs = updateConfigs) {
+            AboutContent(previewFacts, onBack = {}, updates = previewUpdates.copy(testVersions = true))
+        },
     )
 }
 

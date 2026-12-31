@@ -67,6 +67,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import com.carlink.core.settings.WheelKeys
+import com.carlink.core.settings.AppLanguage
 import kotlinx.coroutines.launch
 import com.carlink.app.R
 import com.carlink.app.ui.flow.flowColors
@@ -106,20 +108,36 @@ internal class Preset<T>(
 /** Opens the sheet named by [key] (see [SheetKey]); nothing when the key is null or unknown. */
 @Composable
 internal fun SettingsSheetHost(key: String?, ui: SettingsUi, actions: SettingsActions, onDismiss: () -> Unit) {
-    SheetKey.advanced(key)?.let { localizedAdvancedSetting(it) }?.let { setting ->
+    SheetKey.advanced(key)?.let { setting ->
         val control = setting.control as? Control.Choice ?: return
         val current = ui.advancedValues?.get(setting.id)
-        ChoiceSheet(setting.title, setting.description, setting.applies == Applies.NEXT_CONNECTION,
-            advancedOptions(control, current).map { Preset(it.value, it.label) }, current,
+        ChoiceSheet(stringResource(setting.title), stringResource(setting.description), setting.applies == Applies.NEXT_CONNECTION,
+            advancedOptions(control, current).map { Preset(it.value, settingText(it.label)) }, current,
             onSelect = { actions.setAdvanced(setting, it); onDismiss() }, onDismiss = onDismiss)
         return
     }
     val u = ui.unified
     val select: ((com.carlink.core.settings.UnifiedSettings) -> com.carlink.core.settings.UnifiedSettings) -> Unit =
         { change -> actions.update(change); onDismiss() }
+    // A connection type that needs a password first; it is saved together with it.
+    var wifiFor by rememberSaveable(key) { mutableStateOf<ConnectionMethod?>(null) }
+    fun useWifi(method: ConnectionMethod, details: WifiDetails, replaces: String?) {
+        // The hotspot sheet's Forget saves nothing to connect with: the type stays as it was.
+        if (details.isValid()) actions.update { com.carlink.app.ui.withWifi(it, method, details, replaces) }
+        if (method == ConnectionMethod.CAR_HOTSPOT) actions.saveCarHotspot(details)
+        onDismiss()
+    }
     when (SheetKey.essential(key)) {
         null -> Unit
-        EssentialSheet.CONNECTION_METHOD -> ChoiceSheet(
+        EssentialSheet.CONNECTION_METHOD -> if (wifiFor == ConnectionMethod.CAR_HOTSPOT) WifiSheet(
+            stringResource(R.string.carlink_settings_hotspot), stringResource(R.string.carlink_settings_hotspot_sheet_body),
+            u.carHotspot, suggestion = null, onSave = { useWifi(ConnectionMethod.CAR_HOTSPOT, it, null) }, onDismiss = onDismiss,
+            readFromCar = actions::readCarHotspot,
+        ) else if (wifiFor == ConnectionMethod.SAME_WIFI) {
+            val known = (ui.joinedWifi ?: u.homeWifi.ssid).ifBlank { null }
+            com.carlink.app.ui.home.WifiPasswordDialog(hotspot = false, known,
+                onSave = { ssid, password -> useWifi(ConnectionMethod.SAME_WIFI, WifiDetails(ssid, password), known) }, onDismiss = onDismiss)
+        } else ChoiceSheet(
             stringResource(R.string.carlink_settings_method), stringResource(R.string.carlink_settings_method_sheet_body), true,
             ConnectionMethod.entries.map { m ->
                 Preset(m, connectionMethodLabel(m), stringResource(when (m) {
@@ -130,7 +148,7 @@ internal fun SettingsSheetHost(key: String?, ui: SettingsUi, actions: SettingsAc
                     ConnectionMethod.HEADUNIT_SERVER -> R.string.carlink_settings_method_server_detail
                 }), methodIcon(m))
             },
-            u.connectionMethod, onSelect = { m -> select { it.copy(connectionMethod = m) } }, onDismiss = onDismiss,
+            u.connectionMethod, onSelect = { m -> if (m in ui.missingWifi) wifiFor = m else select { it.copy(connectionMethod = m) } }, onDismiss = onDismiss,
         )
         EssentialSheet.CAR_HOTSPOT -> WifiSheet(
             stringResource(R.string.carlink_settings_hotspot), stringResource(R.string.carlink_settings_hotspot_sheet_body),
@@ -206,8 +224,15 @@ internal fun SettingsSheetHost(key: String?, ui: SettingsUi, actions: SettingsAc
                 nextConnection = true)
             CarBrandPicker(ui.carBrand, ui.detectedBrand, onSelect = { actions.setCarBrand(it); onDismiss() })
         }
-        EssentialSheet.WHEEL_KEYS -> WheelKeysSheet(u.wheelKeys, onChange = { keys -> actions.update { it.copy(wheelKeys = keys) } },
-            onDismiss = onDismiss)
+        EssentialSheet.LANGUAGE -> ChoiceSheet(
+            stringResource(R.string.carlink_settings_language), stringResource(R.string.carlink_settings_language_detail), false,
+            (listOf(null) + ui.languages).map { Preset(it ?: AppLanguage.SYSTEM, languageLabel(it)) },
+            AppLanguage.match(ui.languages, ui.language) ?: AppLanguage.SYSTEM,
+            onSelect = { tag -> onDismiss(); actions.setLanguage(tag) }, onDismiss = onDismiss,
+        )
+        EssentialSheet.WHEEL_KEYS -> WheelKeysSheet(u.wheelKeys, onChange = { keys -> actions.update { WheelKeys.learned(it, keys) } },
+            onDismiss = onDismiss, ignored = u.ignoredWheelKeys, onIgnore = { code -> actions.update { WheelKeys.ignore(it, code) } },
+            onReset = { actions.update { it.copy(wheelKeys = emptyMap(), ignoredWheelKeys = emptySet()) } })
     }
 }
 
@@ -353,7 +378,7 @@ internal fun SheetTitle(title: String, body: String?, nextConnection: Boolean) {
     com.carlink.app.ui.premium.SheetHeader(title, body)
     if (nextConnection) {
         Spacer(Modifier.height(8.dp))
-        Text(stringResource(R.string.carlink_settings_applies_next), style = flowText(flowSizes.label), color = flowColors.faint)
+        Text(stringResource(R.string.carlink_settings_applies_next), style = flowText(flowSizes.label), color = flowColors.dim)
     }
     Spacer(Modifier.height(CarLinkTokens.dimens.gutter * 1.25f))
 }
@@ -510,9 +535,9 @@ private fun SameWifiSheet(u: com.carlink.core.settings.UnifiedSettings, joined: 
     val initial = saved.firstOrNull { it.ssid == old } ?: WifiDetails(ssid = if (old.isEmpty()) joined.orEmpty() else old)
     WifiSheet(title, body, initial, suggestion = joined, onSave = { w ->
         actions.update { s ->
-            // Forget (empty details) only removes; a rename removes the old name; the same name replaces in place.
-            val base = if (old.isNotEmpty() && w.ssid != old) com.carlink.core.settings.SameWifiNetworks.remove(s, old) else s
-            com.carlink.core.settings.SameWifiNetworks.add(base, w)
+            // Forget saves empty details.
+            if (w.ssid.isEmpty()) com.carlink.core.settings.SameWifiNetworks.remove(s, old)
+            else com.carlink.core.settings.SameWifiNetworks.replace(s, old, w)
         }
         editing = null
     }, onDismiss = { editing = null }, savedPassword = actions::readSavedWifiPassword)
@@ -571,8 +596,8 @@ private fun WifiSheet(title: String, body: String, initial: WifiDetails, suggest
             password = true, reveal = reveal, onReveal = { reveal = !reveal })
         Spacer(Modifier.height(CarLinkTokens.dimens.gutter * 1.5f))
         Row(horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
-            IonButton(stringResource(R.string.carlink_settings_wifi_save), { if (details.isValid()) onSave(details) },
-                Modifier.alpha(if (details.isValid()) 1f else 0.4f), icon = R.drawable.carlink_ic_check)
+            IonButton(stringResource(R.string.carlink_settings_wifi_save), { onSave(details) }, icon = R.drawable.carlink_ic_check,
+                enabled = details.isValid())
             if (initial.ssid.isNotEmpty()) {
                 GlassButton(stringResource(R.string.carlink_settings_wifi_forget), { onSave(WifiDetails()) }, icon = R.drawable.carlink_ic_delete)
             }

@@ -1,6 +1,6 @@
 # Fork maintenance memory
 
-Last sync check: 2026-12-21. This file records how far this fork (`dorsi90/CarLink`) has been
+Last sync check: 2026-12-31. This file records how far this fork (`dorsi90/CarLink`) has been
 aligned with its upstream projects, so a future session can continue from here instead of
 guessing. Update this file after every sync together with `docs/VENDOR_CHANGES.md`,
 `CHANGELOG.md` and the engine revisions in `.claude/skills/carlink-dev/SKILL.md`.
@@ -9,15 +9,17 @@ guessing. Update this file after every sync together with `docs/VENDOR_CHANGES.m
 
 | Project | Remote | Revision integrated | Date of revision | How it arrived |
 |---|---|---|---|---|
-| Original CarLink | https://github.com/F-e-n-y-x/CarLink | `6cc1d4ed06d686dbf0534de154701dde8e36bc3a` (`6cc1d4ed`, merge PR #170) | 2026-12-20 | Merged into the fork by `4d66d944979a9df9817c12c60421d21037308180` ("Merge original CarLink through 6cc1d4ed"); the previous sync point was `725b24e9724d86c7c264b8238209024e1e3f215f` (merge commit `6f37d841`, Release 1.0.22). |
-| DiPlay engine (`vendor/diplay`) | https://github.com/shihabal3amri/DiPlay | `573c049d2a05d1908c8dbfdce2c16508c2a9ab75` (`573c049d`) | 2026-12-21 | Updated from the revision original CarLink had recorded, `476e3115daad4727d9c1049a735e3f822841b535` (`476e3115`, tree-equivalent to rewritten `bf1238ee`), with `git apply -3 --directory=vendor/diplay`; commit `398964e6e2b2a06da1eff5370fc370a8b64e1f0e`. Previous fork record was `615b32ce0` (0.2.22). |
-| DiAuto engine (`vendor/diauto`) | https://github.com/shihabal3amri/DiAuto | `e11553c9143ea4b63a3edfe9f2b717635fd22fac` (`e11553c91`) | 2026-11-23 | Arrived with the original CarLink merge; the fork's earlier `63bc18f7a` sync and its local CarLink hooks were preserved on top. Latest remote `main` checked on 2026-12-21 is still `e11553c9`. |
+| Original CarLink | https://github.com/F-e-n-y-x/CarLink | `10403a3c1a28db76b448c3a57eb7416e29b1a0b3` (`10403a3c1`, merge PR #138, tag `test-2026-12-31`) | 2026-12-31 | Merged into the fork on branch `sync/upstream-2026-12-31` (merge of `upstream/main` into `d82e9ea6`, Release CarLink 1.0.25). Previous sync point was `6cc1d4ed` (merge `4d66d9449`, 2026-12-20); this merge brought upstream 1.0.19 through 1.1.2 and unreleased work. |
+| DiPlay engine (`vendor/diplay`) | https://github.com/shihabal3amri/DiPlay | `573c049d2a05d1908c8dbfdce2c16508c2a9ab75` (`573c049d`) | 2026-12-21 | Fork update `398964e6e`; the 2026-12-31 merge combined it with upstream CarLink's own vendored DiPlay changes through `10403a3c1` (manual ports #1400, #1429, #1468, #1501 hotspot restart and others; see `docs/VENDOR_CHANGES.md`). Previous fork record was `615b32ce0` (0.2.22). |
+| DiAuto engine (`vendor/diauto`) | https://github.com/shihabal3amri/DiAuto | `e11553c91` (`e11553c91`) | 2026-11-23 | Fork base plus upstream CarLink's own vendored DiAuto changes through `10403a3c1` merged on 2026-12-31; the fork's CarLink hooks were preserved on top. Latest remote `main` checked on 2026-12-21 was still `e11553c9`. |
 
-Original CarLink's own `vendor/diplay` is still at `476e3115`; this fork intentionally carries the
-newer `573c049d` (per `AGENTS.md`: integrate engine updates even when original CarLink uses an
-older revision). Its CarLink hooks were kept through the 3-way merge; the only conflict was
-`DiPlaySessionService.kt`, resolved by keeping `CarPlayHostIntegration.appName` for the
-notification title while taking upstream's localized notification text and channel name.
+A 2026-12-31 merge note: the vendored DiPlay tree is now `573c049d` plus original CarLink's
+vendored engine edits (and the fork hooks), not a clean upstream commit alone. Git auto-merged
+both sides; 7 conflicted DiPlay files were resolved with the upstream CarLink side (it was a
+superset that also carried the `// CarLink: upstream #1400` markers and the `restartStuck`
+hotspot hook). One duplicate `fitsScreenShape()` in `CarPlayHostActivity.kt` (fork's helper and
+upstream's #1468 port) was removed, keeping the fork helper with `!mainDisplayDisableSafeArea`.
+A future DiPlay update must compare against the current tree, not just `573c049d`.
 
 ## Previous fork baseline (before this sync)
 
@@ -38,9 +40,13 @@ notification title while taking upstream's localized notification text and chann
 - No GitHub issue report feature: no `GitHubIssueReport`, `IssueReporter`, `ReportProblem` /
   `rememberReportProblem` / `ReportQrDialog` / `ReportButton`, no report screenshots or strings;
   bug reports use Share log and `https://github.com/dorsi90/CarLink/issues`.
-- Italian UI: `localeFilters` is `en,it`, every English `values/*.xml` with `<string>`/`<plurals>`
-  has a same-key `values-it` file (including `carlink_engine_overrides.xml` and
-  `carlink_engine_theme.xml`); run `python scripts/check_italian.py`.
+- Italian UI: `values-it` in `app/` and `carlink-core/` mirrors every translatable English
+  `<string>`/`<plurals>` in `values/*.xml` (the upstream `translatable="false"` names stay out);
+  run `python -I scripts/check_italian.py`. `carlink-core/res/values-it/carlink_core_settings.xml`
+  was added in this sync when upstream moved advanced-setting titles into core resources; the
+  fork's old `AdvancedLabels.kt` and `carlink_strings_advanced.xml` are gone. Upstream's own
+  Spanish, French, Brazilian Portuguese and Slovenian folders are also kept (the app language
+  list is now English, Spanish, French, Italian, Brazilian Portuguese and Slovenian).
 - Diagnostics capture is opt-in, with the clear-data dialog; DiAuto/DiPlay capture hooks
   (`ConnectionLogCapture`, `connectionLogsEnabled`, `canCapture(afterClose)`) must remain.
 - Fork engine hooks/features: `WirelessDropTrace`, `WheelMediaLearning`, DiAuto
@@ -52,33 +58,42 @@ notification title while taking upstream's localized notification text and chann
   `docs/*.zh-CN.md` quick-reference files) are user changes: do not lose them when fast-forwarding
   `main` or switching worktrees.
 
+## Notable merge resolutions (2026-12-31)
+
+- Upstream 1.1.x moved advanced-setting titles/descriptions into `carlink-core` resources and added
+  translation validation; fork `AdvancedLabels.kt` and `carlink_strings_advanced.xml` were deleted
+  and their Italian moved into `carlink-core/src/main/res/values-it/carlink_core_settings.xml`.
+  `scripts/check_italian.py` now skips `translatable="false"` English names, like upstream's rules.
+- `InstrumentHome.kt` now reuses `failureFix`/`failureActionsFor` for every failure action instead
+  of carrying its own old `FailureAction` switch.
+- Fork's manual-only update controller stays; `UpdatePolicy.offerNow` was added only for the merged
+  `HomeActivity` and `UpdatePolicy` still exposes no auto-check/ignore logic.
+- `ConnectionLog.export` uses all three `readEngines` lists (Android Auto, wireless trace, DiPlay);
+  the upstream 2-list destructuring would have dropped every DiPlay line from shared logs.
+- `logHeader` is `internal` and read through `AppLanguage.english` for `DeveloperTextsTest`.
+- `LogSummary` has local text cleaning/phone helpers (no `GitHubIssueReport`); report rows/tests
+  are gone from `FailureScreen`, `FailureScreenTest` and `DeveloperTextsTest`.
+- `HardCodedTextTest` normalizes Windows path separators so its allowlist matches.
+
 ## Checks run for this sync
 
-- `python scripts/resource_collisions.py --check` — passed (76 reviewed collisions, 0 unreviewed).
-- `python scripts/check_italian.py` — passed (1262 resources checked).
+- `python -I scripts/resource_collisions.py --check` — passed (89 reviewed collisions, 0 unreviewed).
+- `python -I scripts/check_italian.py` — passed (1441 resources checked).
 - Unit suites (`.\gradlew.bat :app:testDebugUnitTest :carlink-core:testDebugUnitTest
-  :androidauto:testGithubDebugUnitTest :carplay-common:testDebugUnitTest
-  :carplay-shared:testDebugUnitTest`):
-  - `app` 217 tests, 0 failed; `carlink-core` 718 tests, 0 failed; `androidauto` 1074 tests, 0 failed.
-  - `carplay-common`: the classes touched or related to this sync pass (`AppLocaleTest`,
-    `CarPlayBonjourDualStackTest`, `ConnectionFailureGuidanceTest`, `CarHotspotFallbackTest`,
-    `ReportEvidenceRedactionTest`, `SettingsTranslationsTest`, `CarPlayHostCutoutModeTest`,
-    `NavigationWidgetDistanceTest`, `FrenchTranslationsTest`). The full `carplay-common` suite
-    exceeds the 10-minute command window on this PC because Robolectric is slow; the class that was
-    still running, `WifiP2pGroupManagerTest`, was checked alone and passes (39 tests, 0 failed,
-    about 109 s), so it was not a hang. Rerun the full suite with extra time when needed.
-  - `carplay-shared`: 2617 tests, 4 failed, 2 skipped — the 3 `AmbientWorkerOwnerLockSymlinkTest`
-    cases (Windows cannot create symlinks without Developer Mode/privilege) and the
-    timing/loopback flaky `AirPlayAcceptLimitsTest.idleConnectionsFromOneAddressAreCapped` (it had
-    passed in an earlier run on the same code). `CarHotspotTetheringTest` was timing-flaky once
-    and passed on rerun; the changed `ManualHotspot*` and `BydAmapAdapter` tests pass.
-- Known Windows-only environment failures: `carplay-shared` `AmbientWorkerOwnerLockSymlinkTest`
-  (3 tests) cannot create symbolic links without Windows Developer Mode/privilege;
-  `ManualInstallIntentTest.opensTheApkWithTheViewIntentOnAContentUri` is skipped on Windows
-  because AndroidX FileProvider path matching uses `/`.
-- Build check (2026-12-21): `:app:assembleDebug` passed; `:app:assembleRelease` signed with the
-  fork keystore also passed (`app/build/outputs/apk/release/app-release.apk`, 13.9 MB, after
-  R8/`lintVitalRelease`). Use the env variables in `docs/FORK_RELEASE.md` when rebuilding it.
+  :carplay-common:testDebugUnitTest :carplay-shared:testDebugUnitTest
+  :androidauto:testGithubDebugUnitTest`) on 2026-12-31, Windows 11, JDK 25:
+  - `app` full suite passed after fixes (the first run had 405 tests with 5 failures; all fixed).
+  - `carlink-core` and `androidauto` passed.
+  - `carplay-common`: 2280 tests, 1 failed (`SettingsBackupServerTest.severalIdleConnectionsDoNotHoldUpTheNextRequestEither`),
+    which passed alone on rerun (timing flake under parallel load).
+  - `carplay-shared`: 2852 tests, 4 failed: the 3 `AmbientWorkerOwnerLockSymlinkTest` cases
+    (Windows cannot create symlinks without Developer Mode/privilege) and
+    `CarHotspotAdbFallbackTest.boundedDeadlineAbortsStalledIoWithoutTakingASecondBudget`, which
+    passed alone on rerun (timing flake). `ManualInstallIntentTest.opensTheApkWithTheViewIntentOnAContentUri`
+    remains skipped on Windows.
+- Build check (2026-12-31): `:app:assembleDebug` passed (3m17s, `app-debug.apk` 41.9 MB).
+  `:app:assembleRelease` was not run because the release signing environment was not set in this
+  shell. Use the env variables in `docs/FORK_RELEASE.md` when rebuilding it.
 
 ## Tests still to do on the real stereo/tablet
 

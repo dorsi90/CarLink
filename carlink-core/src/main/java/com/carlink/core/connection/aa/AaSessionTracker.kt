@@ -135,7 +135,7 @@ internal class AaSessionTracker(
         if (kind == EngineEvent.USB_PERMISSION_DENIED.name && wireless) return emptyList()
         return when (kind) {
             EngineEvent.WIFI_OFF.name -> fail(FailureReason.WIFI_OFF, "Wi-Fi is off")
-            EngineEvent.P2P_OWNED_BY_OTHER.name -> fail(FailureReason.WIFI_SETUP_FAILED, "Wi-Fi Direct is in use by another app")
+            EngineEvent.P2P_OWNED_BY_OTHER.name -> fail(FailureReason.WIFI_DIRECT_TAKEN, "Wi-Fi Direct is in use by another app")
             // Reported as "phone didn't answer" before: the phone was never given a network (#40).
             EngineEvent.WIFI_DIRECT_GROUP_FAILED.name -> fail(FailureReason.WIFI_SETUP_FAILED,
                 "this screen could not create its Wi-Fi Direct group" + (d["reason"]?.let { " ($it)" } ?: ""))
@@ -255,12 +255,17 @@ internal class AaSessionTracker(
         return true
     }
 
+    /** The phone is being woken now ([com.carlink.core.connection.RecoveryAction.NUDGE]): the next repoke must not cut that wake short. */
+    fun onWoken(now: Long) {
+        nextRepokeAt = nextRepokeAt?.let { maxOf(it, now + limits.acceptHintMillis) }
+    }
+
     /** True once after a stale USB accessory was found: the adapter sends the accessory switch again. */
     fun takeReswitchRequest(): Boolean = reswitchRequested.also { reswitchRequested = false }
 
     /** ":aa" died under the session (crash or low-memory kill; the service is not sticky). */
     fun onProcessDied(): List<AdapterEvent> =
-        if (terminal) emptyList() else fail(FailureReason.ENGINE, "the Android Auto process stopped")
+        if (terminal) emptyList() else fail(FailureReason.ENGINE_STOPPED, "the Android Auto process stopped")
 
     /** The adapter is stopping the session; nothing more is reported. */
     fun close() {

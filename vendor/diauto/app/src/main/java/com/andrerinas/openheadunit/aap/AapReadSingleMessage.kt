@@ -10,7 +10,9 @@ internal class AapReadSingleMessage(
         ssl: AapSsl,
         handler: AapMessageHandler,
         onVideoRunHoled: () -> Unit = {},
-        faultInjector: VideoFaultInjector? = null)
+        faultInjector: VideoFaultInjector? = null,
+        /** CarLink: ping and last-message fields for the read timeout's log line and event. */
+        private val idleTimeoutDetail: () -> String = { "" })
     : AapRead.Base(connection, ssl, handler, onVideoRunHoled, faultInjector) {
 
     private val recvHeader = AapMessageIncoming.EncryptedHeader()
@@ -20,13 +22,14 @@ internal class AapReadSingleMessage(
     private var lastSlowProcessingLog = -5_000L // CarLink: rate-limit diagnostics on slow head units.
 
     // CarLink: a TCP timeout is not proof that the Wi-Fi Direct group disconnected.
-    private fun reportTimeout(connection: AccessoryConnection, stage: String, received: Int, expected: Int, timeout: Int) {
+    private fun reportTimeout(connection: AccessoryConnection, stage: String, received: Int, expected: Int, timeout: Int, detail: String = "") {
+        val suffix = if (detail.isEmpty()) "" else ";$detail"
         (connection as? SocketAccessoryConnection)
-            ?.noteDropTrace("stream timeout stage=$stage bytes=$received/$expected wait=${timeout}ms")
-        AppLog.w("AapRead: stream timeout stage=$stage bytes=$received/$expected wait=${timeout}ms; ending the stream, Wi-Fi link state is unknown.")
+            ?.noteDropTrace("stream timeout stage=$stage bytes=$received/$expected wait=${timeout}ms$suffix")
+        AppLog.w("AapRead: stream timeout stage=$stage bytes=$received/$expected wait=${timeout}ms$suffix; ending the stream, Wi-Fi link state is unknown.")
         com.andrerinas.openheadunit.HostIntegration.engineEvent(null,
             com.andrerinas.openheadunit.HostIntegration.EngineEvent.LINK_READ_TIMEOUT,
-            "millis=$timeout;stage=$stage;received=$received;expected=$expected")
+            "millis=$timeout;stage=$stage;received=$received;expected=$expected$suffix")
     }
 
     // CarLink: helps distinguish an app/decoder stall from an idle socket in saved diagnostics.
@@ -45,8 +48,10 @@ internal class AapReadSingleMessage(
     override fun doRead(connection: AccessoryConnection): Int {
         try {
             // Step 1: Read the encrypted header.
-            // CarLink: a socket has a bounded idle wait. USB waits for the next header.
-            val isSocket = connection is SocketAccessoryConnection
+            // CarLink: a socket session waits 15 s for the next message and then ends; USB waits
+            // without a limit (0). The phone can be idle for minutes, so the head unit pings it
+            // every 5 s (HeadUnitPingPolicy) and every answer restarts this wait.
+            val isSocket = connection is com.andrerinas.openheadunit.connection.SocketAccessoryConnection
             val timeout = if (isSocket) 15000 else 0
             val headerSize = connection.recvBlocking(recvHeader.buf, recvHeader.buf.size, timeout, true)
             when (AapReadRecoveryPolicy.afterHeaderRead(headerSize, AapMessageIncoming.EncryptedHeader.SIZE, isSocket)) {
@@ -60,7 +65,9 @@ internal class AapReadSingleMessage(
                     return -1
                 }
                 AapReadRecoveryPolicy.Outcome.DISCONNECT_IDLE -> {
-                    reportTimeout(connection, "header", headerSize, AapMessageIncoming.EncryptedHeader.SIZE, timeout) // CarLink
+                    val idle = idleTimeoutDetail() // CarLink
+                    reportTimeout(connection, "header", headerSize, AapMessageIncoming.EncryptedHeader.SIZE, timeout,
+                        "idle" + (if (idle.isEmpty()) "" else ";$idle")) // CarLink
                     return -1
                 }
                 AapReadRecoveryPolicy.Outcome.DISCONNECT_DESYNC -> {

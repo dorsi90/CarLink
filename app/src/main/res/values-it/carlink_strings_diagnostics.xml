@@ -22,8 +22,8 @@
     <string name="carlink_diag_not_known">Non ancora noto</string>
     <string name="carlink_diag_checks_all_passed">Tutto sembra pronto</string>
     <plurals name="carlink_diag_checks_problems">
-        <item quantity="one">%d elemento richiede attenzione</item>
-        <item quantity="other">%d elementi richiedono attenzione</item>
+        <item quantity="one">%1$d elemento richiede attenzione</item>
+        <item quantity="other">%1$d elementi richiedono attenzione</item>
     </plurals>
     <string name="carlink_diag_checking">Controllo…</string>
     <string name="carlink_diag_status_pass">Superato</string>
@@ -65,13 +65,13 @@
     <string name="carlink_diag_bt_perm_missing">Permesso Bluetooth non concesso</string>
     <string name="carlink_diag_bt_perm_body">Serve a CarLink per trovare i telefoni e avviare le connessioni wireless.</string>
     <plurals name="carlink_diag_phones_count">
-        <item quantity="one">%d telefono associato</item>
-        <item quantity="other">%d telefoni associati</item>
+        <item quantity="one">%1$d telefono associato</item>
+        <item quantity="other">%1$d telefoni associati</item>
     </plurals>
     <string name="carlink_diag_phones_body">CarLink sceglie CarPlay o Android Auto per ciascuno.</string>
     <plurals name="carlink_diag_phones_unknown">
-        <item quantity="one">Tipo di %d telefono ancora sconosciuto. Collegalo una volta per identificarlo.</item>
-        <item quantity="other">Tipo di %d telefoni ancora sconosciuto. Collegali una volta per identificarli.</item>
+        <item quantity="one">Tipo di %1$d telefono ancora sconosciuto. Collegalo una volta per identificarlo.</item>
+        <item quantity="other">Tipo di %1$d telefoni ancora sconosciuto. Collegali una volta per identificarli.</item>
     </plurals>
     <string name="carlink_diag_phones_none">Nessun telefono associato</string>
     <string name="carlink_diag_phones_none_body">Associa prima il telefono al Bluetooth di questo dispositivo.</string>
@@ -135,7 +135,6 @@
     <string name="carlink_diag_log_empty_title">Nessuna attività di connessione</string>
     <string name="carlink_diag_log_empty_filtered">Nessuna attività da %1$s</string>
     <string name="carlink_diag_log_empty_body">Le righe appaiono quando si collega un telefono o CarLink avvia CarPlay o Android Auto.</string>
-    <string name="carlink_diag_log_report_header">CarLink %1$s (%2$d) · DiPlay %3$s · DiAuto %4$s · %5$s %6$s · Android %7$s</string>
     <string name="carlink_diag_hotspot_ok">Non collegato all’hotspot di un telefono</string>
     <string name="carlink_diag_hotspot_on_phone">Questo schermo usa l’hotspot di un telefono</string>
     <string name="carlink_diag_hotspot_body">Il Wi-Fi è collegato a %1$s. CarPlay e Android Auto wireless spengono quell’hotspot e possono causare un ciclo di disconnessioni. Dimentica qui quella rete oppure usa il Wi-Fi dell’auto.</string>
@@ -158,14 +157,9 @@
     <string name="carlink_about_version_tag">Versione %1$s</string>
     <string name="carlink_about_engines">Motori</string>
     <string name="carlink_about_open_source">Codice aperto</string>
-    <string name="carlink_about_version_value">%1$s (%2$d)</string>
     <string name="carlink_about_carplay_engine">Motore CarPlay</string>
-    <string name="carlink_about_carplay_engine_value">DiPlay %1$s</string>
     <string name="carlink_about_aa_engine">Motore Android Auto</string>
-    <string name="carlink_about_aa_engine_value">DiAuto %1$s</string>
     <string name="carlink_about_device">Questo dispositivo</string>
-    <string name="carlink_about_device_name">%1$s %2$s</string>
-    <string name="carlink_about_device_system">Android %1$s · %2$s px</string>
     <string name="carlink_about_licenses">Licenze open source</string>
     <string name="carlink_about_licenses_body">CarLink è software libero con licenza GNU AGPL v3.</string>
     <string name="carlink_about_credits">Crediti</string>
@@ -185,43 +179,25 @@
     <string name="carlink_about_components">Componenti</string>
     <string name="carlink_about_read_agpl">GNU Affero General Public License v3</string>
     <string name="carlink_about_read_gpl">GNU General Public License v3</string>
-    <string name="carlink_about_read_bydmate">PolyForm Noncommercial License 1.0.0 (icone HUD BYD)</string>
     <string name="carlink_about_full_texts">Testi completi delle licenze</string>
     <string name="carlink_about_text_unavailable">Questa build non include il testo della licenza.</string>
-    <string name="carlink_about_lic_diplay_name" translatable="false">DiPlay</string>
     <string name="carlink_about_lic_diplay">GNU GPL v3. Versione modificata di xcertplay di shilapi (GNU GPL v3).</string>
-    <string name="carlink_about_lic_diauto_name" translatable="false">DiAuto</string>
     <string name="carlink_about_lic_diauto">GNU AGPL v3. Conserva le note di copyright di Open Headunit e Michael A. Reid.</string>
-    <string name="carlink_about_lic_bydmate_name">Icone manovre HUD BYD</string>
-    <string name="carlink_about_lic_bydmate">Copyright AndyShaman (BYDMate, github.com/AndyShaman/BYDMate). PolyForm Noncommercial License 1.0.0. Queste immagini non sono coperte dalla licenza CarLink. Il progetto originale le descrive come risorse donate. La loro origine non è stata verificata indipendentemente.</string>
-    <string name="carlink_about_lic_ffmpeg_name" translatable="false">FFmpeg 7.1.1</string>
     <string name="carlink_about_lic_ffmpeg">GNU LGPL v2.1 o successiva. Decodifica HEVC software su ARM a 64 bit.</string>
-    <string name="carlink_about_lic_libusb_name" translatable="false">libusb</string>
     <string name="carlink_about_lic_libusb">GNU LGPL v2.1 o successiva.</string>
-    <string name="carlink_about_lic_speex_name" translatable="false">SpeexDSP 1.2.1</string>
     <string name="carlink_about_lic_speex">Licenza BSD a 3 clausole. Xiph.Org Foundation e collaboratori.</string>
-    <string name="carlink_about_lic_bc_name" translatable="false">Bouncy Castle</string>
     <string name="carlink_about_lic_bc">Licenza Bouncy Castle (stile MIT).</string>
-    <string name="carlink_about_lic_protobuf_name" translatable="false">Protocol Buffers</string>
     <string name="carlink_about_lic_protobuf">Licenza BSD a 3 clausole.</string>
-    <string name="carlink_about_lic_glide_name" translatable="false">Glide</string>
     <string name="carlink_about_lic_glide">BSD, in parte MIT e Apache License 2.0.</string>
-    <string name="carlink_about_lic_slf4j_name" translatable="false">SLF4J</string>
     <string name="carlink_about_lic_slf4j">Licenza MIT.</string>
     <string name="carlink_about_lic_apache_name">Apache License 2.0</string>
     <string name="carlink_about_lic_apache">Material Symbols, AndroidX, Jetpack Compose, Material Components, Kotlin, Conscrypt, ZXing, JmDNS, DexMaker, Shizuku API e libsu.</string>
     <string name="carlink_about_lic_others">Ogni libreria conserva le proprie note originali. L’elenco completo delle dipendenze è nei file di build dei sorgenti.</string>
-    <string name="carlink_about_credit_tronica_name" translatable="false">Tronica</string>
     <string name="carlink_about_credit_tronica">Ottimizzazioni e stabilità del sistema.</string>
     <string name="carlink_about_credit_diplay">Motore CarPlay di shihabal3amri, basato su xcertplay di shilapi, che cita LIVI e Showcase per la ricerca sul protocollo.</string>
     <string name="carlink_about_credit_diauto">Motore Android Auto di shihabal3amri. Fork indipendente di Open Headunit e dei suoi collaboratori.</string>
-    <string name="carlink_about_credit_openheadunit_name" translatable="false">Open Headunit</string>
     <string name="carlink_about_credit_openheadunit">In precedenza Headunit Revived. © 2025 André Rinas e collaboratori.</string>
-    <string name="carlink_about_credit_headunit_name" translatable="false">headunit</string>
     <string name="carlink_about_credit_headunit">L’unità principale software originale per Android Auto. © 2011–2015 Michael A. Reid. GNU AGPL v3.</string>
-    <string name="carlink_about_credit_bydmate_name" translatable="false">BYDMate</string>
-    <string name="carlink_about_credit_bydmate">Icone manovre HUD BYD. Copyright AndyShaman.</string>
-    <string name="carlink_about_credit_symbols_name" translatable="false">Material Symbols</string>
     <string name="carlink_about_credit_symbols">Icone Google, Apache License 2.0.</string>
     <string name="carlink_diag_phones">Telefoni</string>
     <string name="carlink_diag_detected">Rilevato</string>
@@ -229,7 +205,6 @@
     <string name="carlink_diag_phones_empty_body">La cronologia appare dopo la prima connessione di ogni telefono, con frequenza di successo, tempi ed errori.</string>
     <string name="carlink_diag_phone_attempts">%1$s · %2$d connessioni riuscite su %3$d</string>
     <string name="carlink_diag_phone_rate">%1$d%%</string>
-    <string name="carlink_diag_phone_rate_none">—</string>
     <string name="carlink_diag_phone_rate_description">Connessione riuscita nel %1$d%% dei casi</string>
     <string name="carlink_diag_phone_typical">Tempo abituale</string>
     <string name="carlink_diag_phone_best">Funziona meglio con</string>
@@ -237,7 +212,6 @@
     <string name="carlink_diag_phone_cable">Cavo</string>
     <string name="carlink_diag_phone_problems">Problemi recenti</string>
     <string name="carlink_diag_phone_no_problems">Nessun problema recente</string>
-    <string name="carlink_diag_phone_problem_on">%1$s · %2$s</string>
     <string name="carlink_diag_time_yesterday">Ieri %1$s</string>
     <string name="carlink_diag_problem_no_answer">Il telefono non ha risposto</string>
     <string name="carlink_diag_problem_bluetooth">Collegamento Bluetooth non riuscito</string>
@@ -276,9 +250,49 @@
     <string name="carlink_diag_clear_done">Dati diagnostici eliminati</string>
     <string name="carlink_diag_clear_failed">Impossibile eliminare i dati diagnostici</string>
     <plurals name="carlink_diag_checks_passed">
-        <item quantity="one">%d controllo superato</item>
-        <item quantity="other">%d controlli superati</item>
+        <item quantity="one">%1$d controllo superato</item>
+        <item quantity="other">%1$d controlli superati</item>
     </plurals>
     <string name="carlink_diag_checks_show">Mostra</string>
     <string name="carlink_diag_checks_hide">Nascondi</string>
+    <string name="carlink_about_read_apache">Licenza Apache 2.0</string>
+    <string name="carlink_diag_competing_zlink_body">%1$s può prendere il Bluetooth, l’USB o il collegamento Wi-Fi Direct del telefono prima di CarLink. Lo zLink dell’autoradio prende la porta USB quando colleghi un telefono: mettilo in pausa. Puoi riattivarlo in Impostazioni › Connessione.</string>
+    <string name="carlink_diag_fact_has_run">Ha eseguito: %1$s</string>
+    <string name="carlink_diag_fact_id">Id: %1$s</string>
+    <string name="carlink_diag_fact_maker">Produttore: %1$s (%2$s)</string>
+    <string name="carlink_diag_fact_model">Modello: %1$s (%2$s)</string>
+    <string name="carlink_diag_fact_model_unknown">Modello: %1$s (%2$s, non ancora in tabella)</string>
+    <string name="carlink_diag_fact_name">Nome: %1$s (%2$s)</string>
+    <string name="carlink_diag_fact_system">Sistema: %1$s (%2$s)</string>
+    <string name="carlink_diag_fact_type">Tipo: %1$s (%2$s)</string>
+    <string name="carlink_diag_host_automotive">funzione Android Automotive</string>
+    <string name="carlink_diag_host_battery">ha una batteria</string>
+    <string name="carlink_diag_host_car_mode">modalità auto dell’interfaccia</string>
+    <string name="carlink_diag_host_firmware">firmware autoradio %1$s</string>
+    <string name="carlink_diag_host_head_unit">autoradio</string>
+    <string name="carlink_diag_host_high">fiducia alta</string>
+    <string name="carlink_diag_host_low">fiducia bassa</string>
+    <string name="carlink_diag_host_medium">fiducia media</string>
+    <string name="carlink_diag_host_no_accelerometer">nessun accelerometro</string>
+    <string name="carlink_diag_host_no_battery">nessuna batteria e nessuna radio telefonica</string>
+    <string name="carlink_diag_host_phone">telefono</string>
+    <string name="carlink_diag_host_radio">ha una radio telefonica</string>
+    <string name="carlink_diag_host_set_car">Tipo di schermo impostato su Auto</string>
+    <string name="carlink_diag_host_set_handheld">Tipo di schermo impostato su telefono o tablet</string>
+    <string name="carlink_diag_host_tablet">tablet</string>
+    <string name="carlink_diag_host_title">Questo dispositivo: %1$s (%2$s)</string>
+    <string name="carlink_diag_host_width">larghezza minima %1$s dp</string>
+    <string name="carlink_diag_pause_zlink">Metti in pausa zLink</string>
+    <string name="carlink_diag_phone_android">Telefono Android</string>
+    <string name="carlink_diag_problem_decoder">Lo schermo non è riuscito a mostrare l’immagine</string>
+    <string name="carlink_diag_problem_mfi_chip">Il chip MFi di questo dispositivo non ha risposto</string>
+    <string name="carlink_diag_problem_wrong_type">Tipo di telefono sbagliato</string>
+    <string name="carlink_diag_source_bluetooth">servizi Bluetooth</string>
+    <string name="carlink_diag_source_driver">scelta dell’utente</string>
+    <string name="carlink_diag_source_name">nome ipotizzato</string>
+    <string name="carlink_diag_source_session">dichiarazione del telefono</string>
+    <string name="carlink_diag_source_setup">scelta della configurazione</string>
+    <string name="carlink_diag_stereo_bt_external_denied_body">Trovato: %1$s. Il socket Bluetooth del modulo c’è, ma Android blocca l’accesso alle app, quindi CarPlay e Android Auto wireless non possono avviarsi tramite esso su questa autoradio. Un cavo USB funziona.</string>
+    <string name="carlink_diag_stereo_bt_proven_module">Il wireless si è collegato l’ultima volta tramite il modulo Bluetooth dell’autoradio, quindi CarLink lo usa.</string>
+    <string name="carlink_diag_stereo_bt_proven_own">Il wireless si è collegato l’ultima volta tramite il Bluetooth Android di questa autoradio, quindi CarLink lo usa.</string>
 </resources>

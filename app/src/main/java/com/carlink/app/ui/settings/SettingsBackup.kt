@@ -31,11 +31,11 @@ object SettingsBackup {
 
     /**
      * Which fields a backup was made with, written as `"fields"`. 1 (no marker) is the list before the audio
-     * levels, audio delay and the rest of [Field.since] 2 were added. A restore resets a field the backup lacks
+     * levels, audio delay and the rest of [Field.since] 2 were added; 3 added "Turn on Bluetooth". A restore resets a field the backup lacks
      * only when the backup was made with it, so an older backup leaves the newer settings as they are. Kept
      * apart from [VERSION]: an older CarLink refuses a higher version but ignores keys it does not know.
      */
-    const val FIELDS = 2
+    const val FIELDS = 3
 
     private enum class Type { BOOL, INT, FLOAT, STRING }
 
@@ -87,6 +87,7 @@ object SettingsBackup {
         Field(UNIFIED, "show_advanced", Type.BOOL),
         Field(UNIFIED, "lab_unlocked", Type.BOOL),
         Field(UNIFIED, "wheel_keys", Type.STRING),
+        Field(UNIFIED, "wheel_keys_ignored", Type.STRING),
         Field(UNIFIED, "android_auto_back", Type.BOOL),
         Field(UNIFIED, "share_battery", Type.BOOL),
         Field(UNIFIED, "ev_model", Type.STRING),
@@ -94,6 +95,7 @@ object SettingsBackup {
         Field(CARLINK, "auto_connect_usb", Type.BOOL),
         Field(CARLINK, "auto_connect_bluetooth", Type.BOOL),
         Field(CARLINK, "start_on_boot", Type.BOOL),
+        Field(CARLINK, "turn_bluetooth_on", Type.BOOL, since = 3),
         Field(CARLINK, "wireless_on_external_bluetooth", Type.BOOL),
         Field(CARLINK, "use_android_bluetooth", Type.BOOL),
         Field(CARLINK, "android_auto_on_screen", Type.BOOL),
@@ -138,20 +140,28 @@ object SettingsBackup {
             .put("format", FORMAT).put("version", VERSION).put("fields", FIELDS).put("created", nowMillis).put("passwords", withPasswords)
             .put("settings", settings)
             .apply { carBrand?.let { put("carBrand", it.name) } }
-            .put("advanced", JSONObject(advanced.orEmpty().filterKeys { id -> AdvancedSettings.all.any { it.id == id } }))
+            .put("advanced", JSONObject(advanced.orEmpty().filterKeys { id -> AdvancedSettings.all.any { it.id == id } }
+                // What CarLink switched on by itself belongs to this stereo, not to the driver's choices.
+                .filterValues { it != Control.Toggle.AUTOMATIC }))
             .toString(2)
     }
 
+    /** Why a file is not a backup this version can read; the dialog puts it in words. */
+    enum class Problem { NOT_JSON, NOT_CARLINK, NEWER, BAD_SECTION, TOO_LARGE }
+
+    /** [detail]: the backup's version for [Problem.NEWER], the section's name for [Problem.BAD_SECTION]. */
+    class NotABackup(val problem: Problem, val detail: String = "") : IllegalArgumentException("$problem $detail".trim())
+
     /**
-     * Parses and checks [text]; throws [IllegalArgumentException] naming the problem when it is not a backup this
+     * Parses and checks [text]; throws [NotABackup] naming the problem when it is not a backup this
      * version can read. A value it cannot take (another version's level, choice or car brand) is skipped, not
      * fatal. Writes nothing.
      */
     fun parse(text: String): Backup {
-        val root = runCatching { JSONObject(text) }.getOrElse { throw IllegalArgumentException("not JSON") }
-        require(root.optString("format") == FORMAT) { "not a CarLink settings backup" }
+        val root = runCatching { JSONObject(text) }.getOrElse { throw NotABackup(Problem.NOT_JSON) }
+        if (root.optString("format") != FORMAT) throw NotABackup(Problem.NOT_CARLINK)
         val version = root.optInt("version", -1)
-        require(version in 1..VERSION) { "backup version $version is newer than this CarLink" }
+        if (version !in 1..VERSION) throw NotABackup(Problem.NEWER, version.toString())
         val settings = root.optJSONObject("settings") ?: JSONObject()
         // Values are skipped one by one, never the whole file: a backup from another version may hold a level,
         // choice or brand this one lacks, or name a setting this one dropped. A skipped value is not written.
@@ -159,7 +169,7 @@ object SettingsBackup {
         val skippedKeys = mutableSetOf<String>()
         // Only the files the backup carries; an empty one still means "all defaults".
         val values = fields.groupBy { it.file }.filterKeys { settings.has(it) }.mapValues { (file, list) ->
-            val obj = settings.optJSONObject(file) ?: throw IllegalArgumentException("bad section $file")
+            val obj = settings.optJSONObject(file) ?: throw NotABackup(Problem.BAD_SECTION, file)
             list.filter { obj.has(it.key) }.mapNotNull { f ->
                 check(f, obj.get(f.key))?.let { f.key to it } ?: null.also { skipped += f.key; skippedKeys += f.key }
             }.toMap()

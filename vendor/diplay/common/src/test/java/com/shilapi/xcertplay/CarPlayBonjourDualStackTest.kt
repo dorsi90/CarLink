@@ -108,7 +108,7 @@ class CarPlayBonjourDualStackTest {
             verify(dns).registerService(any(ServiceInfo::class.java))
             verify(dns).addServiceListener(eq("_carplay-ctrl._tcp.local."), any(ServiceListener::class.java))
             bonjour.close()
-            verify(dns, timeout(2_000)).close() // CarLink: registries close on background threads
+            verify(dns, timeout(2_000)).close() // CarLink: closed on a background thread
         }
         verifyNoInteractions(wifi, lock)
     }

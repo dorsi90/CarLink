@@ -126,6 +126,7 @@ class UpdateController(
     val testVersions: StateFlow<Boolean> = _testVersions.asStateFlow()
 
     fun setTestVersions(enabled: Boolean) {
+        if (enabled == _testVersions.value) return
         prefs.testVersions = enabled
         _testVersions.value = enabled
     }
@@ -133,14 +134,17 @@ class UpdateController(
     /** Check only when requested from Settings › About. */
     fun checkNow() {
         if (!supported || job?.isActive == true || _state.value.showsDialog) return
-        val now = clock()
-        prefs.lastUpdateCheckMillis = now
-        _lastCheck.value = now
         show(UpdateState.Checking)
         job = scope.launch {
             val outcome = withContext(io) { source.latest() }
             _latestBetaVersion.value = (source as? GitHubReleaseSource)?.latestBetaVersion
             log("manual check: $outcome")
+            // Only an answer updates the "last checked" time: a failed check is not a check.
+            if (outcome is CheckOutcome.Newer || outcome is CheckOutcome.UpToDate) {
+                val now = clock()
+                prefs.lastUpdateCheckMillis = now
+                _lastCheck.value = now
+            }
             show(when (outcome) {
                 is CheckOutcome.Newer ->
                     if (outcome.release.version > current) UpdateState.Available(outcome.release)
@@ -190,8 +194,9 @@ class UpdateController(
         show(UpdateState.Downloading(release, 0L, release.apkSize.takeIf { it > 0 }))
         job = scope.launch {
             try {
-                val checksum = withContext(io) { http.getText(release.checksumUrl) }
-                val expected = checksum.takeIf { it.code in 200..299 }?.body?.let(ReleaseParser::parseChecksum)
+                val expected = release.sha256 ?: release.checksumUrl?.let { url ->
+                    withContext(io) { http.getText(url) }.takeIf { it.code in 200..299 }?.body?.let(ReleaseParser::parseChecksum)
+                }
                 if (expected == null) {
                     fail(release, UpdateError.CHECKSUM_MISSING, file)
                     return@launch

@@ -90,16 +90,20 @@ internal class ManualHotspotReadiness(
     private val log: (String) -> Unit = {},
     private val configuredInterface: String? = null,
     /** False when Android has no Wi-Fi service (#294), which changes only what a timeout says. */
-    private val wifiServicePresent: Boolean = true,
+    private val wifiServicePresent: Boolean = true, // CarLink: upstream #1400
+    /** CarLink: restarts a hotspot that stayed stuck ([hotspotStuck]) for [STUCK_MILLIS], once; true when it is on again. */
+    private val restartStuck: (() -> Boolean)? = null,
 ) {
     fun await(timeoutMillis: Long): HotspotSelection {
-        val deadline = nowMillis() + timeoutMillis
+        var deadline = nowMillis() + timeoutMillis
+        var stuckSince: Long? = null // CarLink
+        var restartAsked = restartStuck == null // CarLink
         var previous: HotspotSelection? = null
         var stable = 0
         var last: HotspotNetworkSnapshot? = null
         while (true) {
             if (cancelled()) throw InterruptedIOException("Hotspot readiness cancelled")
-            if (nowMillis() >= deadline) throw notReady(last)
+            if (nowMillis() >= deadline) throw notReady(last) // CarLink: upstream #1400
             last = sample()
             val selected = selectHotspotInterface(last, log)
             if (cancelled()) throw InterruptedIOException("Hotspot readiness cancelled")
@@ -109,11 +113,20 @@ internal class ManualHotspotReadiness(
                 log("hotspot interface confirmed iface=${selected.name} index=${selected.index} atMs=${nowMillis()}")
                 return selected
             }
+            if (!restartAsked && last.consistent) { // CarLink: a sample taken while the network changes says nothing
+                val since = if (selected == null && hotspotStuck(last, configuredInterface)) stuckSince ?: nowMillis() else null
+                stuckSince = since
+                if (since != null && nowMillis() - since >= STUCK_MILLIS) {
+                    restartAsked = true
+                    if (restartStuck?.invoke() == true) deadline = maxOf(deadline, nowMillis() + AFTER_RESTART_MILLIS)
+                    continue
+                }
+            }
             pause(minOf(WirelessStartupPolicy.INTERFACE_POLL_MILLIS, (deadline - nowMillis()).coerceAtLeast(1)))
         }
     }
 
-    private fun notReady(last: HotspotNetworkSnapshot?): WirelessStartupException {
+    private fun notReady(last: HotspotNetworkSnapshot?): WirelessStartupException { // CarLink: upstream #1400
         // Without a Wi-Fi service Android names no hotspot interface, and the search by interface kind found
         // none either. Only the driver can name it, so the failure says where.
         if (!wifiServicePresent && configuredInterface.isNullOrBlank()) return WirelessStartupException(
@@ -124,6 +137,11 @@ internal class ManualHotspotReadiness(
             WirelessStartupFailure.HOTSPOT_NOT_READY, "Hotspot network is not ready",
             if (last != null && lacksConfiguredInterface(last)) ConnectionFailureCause.HOTSPOT_INTERFACE_NOT_FOUND else null,
         )
+    }
+
+    private companion object { // CarLink: both values are upstream PR #1501's
+        const val STUCK_MILLIS = 5_000L
+        const val AFTER_RESTART_MILLIS = 5_000L
     }
 
     private fun lacksConfiguredInterface(snapshot: HotspotNetworkSnapshot): Boolean {

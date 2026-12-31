@@ -44,6 +44,7 @@ import com.carlink.app.ui.switcher.switcherContent
 import com.carlink.app.ui.theme.CarLinkTheme
 import com.carlink.app.ui.theme.UiProfile
 import com.carlink.app.ui.theme.UiProfileDetector
+import com.carlink.app.ui.home.HomeMessages
 import com.carlink.core.connection.CarPlaySettingsPolicy
 import com.carlink.core.connection.Connection
 import com.carlink.core.connection.SessionRequest
@@ -54,6 +55,7 @@ import com.carlink.core.connection.toLinkState
 import com.carlink.core.core.Engine
 import com.carlink.core.detect.PairedPhone
 import com.carlink.core.detect.PhonesRepository
+import com.carlink.core.settings.AppLanguage
 import com.carlink.core.settings.InterfaceSize
 import com.carlink.core.settings.UnifiedSettingsStore
 import com.carlink.core.settings.WheelAction
@@ -202,7 +204,11 @@ object SwitcherController {
         // Any reconnect starts with the saved size, so nothing is waiting any more.
         if (active?.phase != SessionState.Phase.Connected) sizePending = false
         when {
-            active?.phase == SessionState.Phase.Connected -> connectedRequest = active.request
+            active?.phase == SessionState.Phase.Connected -> {
+                connectedRequest = active.request
+                // Home asks for "Display over other apps" only once the driver has seen a picture (ui/home/OverlayAsk).
+                if (!preferences.projectionConnected) preferences.projectionConnected = true
+            }
             state !is SessionState.Failed && active?.request != connectedRequest -> connectedRequest = null
         }
     }
@@ -302,6 +308,7 @@ object SwitcherController {
     }
 
     private fun relayout() {
+        button?.contentDescription = app.getString(R.string.carlink_switcher_bubble)
         val geometry = geometry()
         screenGeometry = geometry
         val spot = restore(geometry)
@@ -315,7 +322,9 @@ object SwitcherController {
 
     /** CarPlay's screen asks first (DiPlay's hostKey hook): the learned "CarLink controls" button is CarLink's, never the phone's. */
     private fun hostKey(event: KeyEvent): Boolean {
-        val toggles = controlsKeyToggles(controlsKey(), event.keyCode, event.action == KeyEvent.ACTION_UP, event.isCanceled) ?: return false
+        val settings = UnifiedSettingsStore(app).load()
+        if (event.keyCode in settings.ignoredWheelKeys) return true // swallowed, press and release (#245)
+        val toggles = controlsKeyToggles(settings.wheelKeys[WheelAction.CARLINK], event.keyCode, event.action == KeyEvent.ACTION_UP, event.isCanceled) ?: return false
         if (toggles) main.post { onWheelKey() }
         return true
     }
@@ -481,6 +490,7 @@ object SwitcherController {
 
         override fun switchTo(phone: PairedPhone) {
             closePanel()
+            HomeMessages.onDriverRequest()
             Connection.get(app).connect(phone.address, phone.kind, phone.name)
         }
 
@@ -525,16 +535,16 @@ object SwitcherController {
                 store.save(settings.withSize(engine, InterfaceSize.CUSTOM))
             } else {
                 store.save(settings.withSize(engine, InterfaceSize.CUSTOM).copy(customSizePercent = percent))
-                com.carlink.core.engine.AndroidAutoSettings.write(app, android.os.Bundle().apply { putInt("dpi-pixel-density", 0) })
             }
             panelUi = panelUi?.copy(interfaceSize = InterfaceSize.CUSTOM, sizePercent = percent)
             if (carPlay) applied(CarPlayHostIntegration.setInterfaceSizeLive(widthMm))
-            else AaLiveSize.request(app, percent, ::applied)
+            else AaLiveSize.requestCustom(app, percent, ::applied) // off the main thread
         }
 
         override fun reconnectForSize() {
             sizePending = false
             closePanel()
+            HomeMessages.onDriverRequest()
             Connection.get(app).retry()
         }
 
@@ -555,6 +565,7 @@ object SwitcherController {
 
         override fun retry() {
             closePanel()
+            HomeMessages.onDriverRequest()
             Connection.get(app).retry()
         }
 
@@ -626,6 +637,7 @@ object SwitcherController {
 
     private fun acceptSwitch() {
         main.removeCallbacks(autoDecline)
+        HomeMessages.onDriverRequest()
         Connection.get(app).acceptSwitch()
     }
 
@@ -644,7 +656,10 @@ object SwitcherController {
             com.carlink.app.ui.theme.RenderingPolicy.lite(app, preferences.renderingMode), content)
     }
 
-    private fun themedContext(): Context = ContextThemeWrapper(windowContext, R.style.Theme_CarLink)
+    /** Built for each window, so the next one speaks a language chosen meanwhile. */
+    private fun themedContext(): Context = ContextThemeWrapper(windowContext, R.style.Theme_CarLink).apply {
+        AppLanguage.overlay(app)?.let(::applyOverrideConfiguration)
+    }
 
     /** The screen, its bars and the button's size, in pixels. */
     private fun geometry(): ButtonGeometry {

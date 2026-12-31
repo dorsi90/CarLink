@@ -25,7 +25,7 @@ import org.robolectric.shadow.api.Shadow
 import org.robolectric.shadows.ShadowContextImpl
 
 /**
- * Some head units run Android with no Wi-Fi service at all (#294), and on others the car hotspot lives outside
+ * CarLink: upstream #1400. Some head units run Android with no Wi-Fi service at all (#294), and on others the car hotspot lives outside
  * Android on a VLAN (#1392). The saved car hotspot is the car's, so it must work from an interface entered by
  * hand without the service, and a head unit that has the service must see no difference.
  */

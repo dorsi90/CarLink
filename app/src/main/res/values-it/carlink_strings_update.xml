@@ -1,7 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
     <string name="carlink_update_available_title">Aggiornamento disponibile</string>
-    <string name="carlink_update_version">CarLink %1$s</string>
     <string name="carlink_update_installed">Versione installata %1$s</string>
     <string name="carlink_update_whats_new">Novità</string>
     <string name="carlink_update_no_notes">Nessuna nota di rilascio per questa versione.</string>

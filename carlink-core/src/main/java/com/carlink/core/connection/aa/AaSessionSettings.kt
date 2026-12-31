@@ -103,10 +103,12 @@ object AaSessionSettings {
             put("night-mode", when (settings.dayNight) {
                 // The stereo's headlight signal (DiAuto's CAR_SIGNAL reads Settings.System car_mode), else sunrise/sunset.
                 DayNight.AUTOMATIC -> if (stereoLights) 6 else 0
+                DayNight.SYSTEM -> 0 // only where [NIGHT_SYSTEM_KEY]'s hook cannot say (AaSystemNight)
                 DayNight.DAY -> 1
                 DayNight.NIGHT -> 2
                 DayNight.SCHEDULE -> 3
             })
+            put(NIGHT_SYSTEM_KEY, settings.dayNight == DayNight.SYSTEM)
             put("night-mode-manual-start", settings.nightStartMinute)
             put("night-mode-manual-end", settings.nightEndMinute)
             put("right-hand-drive", settings.rightHandDrive)
@@ -120,6 +122,7 @@ object AaSessionSettings {
                 if (settings.androidAutoBack && WheelAction.BACK !in settings.wheelKeys) setOf("$BACK-$BACK") else emptySet())
             // The learned "CarLink controls" button: ":aa" hands it to CarLink's switcher instead of the phone (0 = none).
             put(CONTROLS_KEY, settings.wheelKeys[WheelAction.CARLINK] ?: 0)
+            put(IGNORED_KEYS, WheelKeys.encodeIgnored(settings.ignoredWheelKeys))
             // Sound levels as DiAuto's own offsets. Android Auto's speech channel (DiAuto's "assistant")
             // carries the spoken directions as well as the Assistant, and its system channel (DiAuto's
             // "navigation") the prompts' chimes, so both follow the navigation level. Calls are not
@@ -207,15 +210,21 @@ object AaSessionSettings {
         return AaSessionValues(values, problem)
     }
 
+    /**
+     * Automatic picture's DiAuto values; null fields of [picture] stay the engine's. Also stored when an
+     * Advanced edit turns Automatic into Custom ([com.carlink.core.connection.CustomPictureSeed], #126).
+     */
+    fun automaticPicture(picture: PictureChoice): Map<String, Any> = buildMap {
+        put("resolutionId", picture.aaResolutionId)
+        put("fps-limit", picture.aaFps)
+        picture.aaCodec?.let { put("video-codec", it) }
+        if (picture.aaSurfaceView == true) put("view-mode", 0) // SurfaceView: no GPU pass per frame
+    }
+
     private fun MutableMap<String, Any>.putPicture(settings: UnifiedSettings, panelDensityDpi: Int, picture: PictureChoice) {
         when (settings.picture) {
             // The device's decoder decides ([PicturePolicy]): DiAuto's own Automatic at 60 fps unless it needs less.
-            Picture.AUTOMATIC -> {
-                put("resolutionId", picture.aaResolutionId)
-                put("fps-limit", picture.aaFps)
-                picture.aaCodec?.let { put("video-codec", it) }
-                if (picture.aaSurfaceView == true) put("view-mode", 0) // SurfaceView: no GPU pass per frame
-            }
+            Picture.AUTOMATIC -> putAll(automaticPicture(picture))
             Picture.BEST -> { put("resolutionId", 3); put("fps-limit", 60) }
             Picture.BALANCED -> { put("resolutionId", 2); put("fps-limit", 30) }
             Picture.LIGHT -> { put("resolutionId", 1); put("fps-limit", 30) }
@@ -277,11 +286,15 @@ object AaSessionSettings {
 
     private const val MM_PER_INCH = 25.4f
 
+    /** Day and night follows Android's dark theme ([AaSystemNight]); the "night-mode" start makes a change live. */
+    const val NIGHT_SYSTEM_KEY = "night-mode-carlink-system"
     /** DiAuto preferences read by CarLink's hooks in ":aa" (AaEngineHooks): microphone gain in dB, resume music. */
     const val MIC_GAIN_KEY = "carlink-mic-gain-db"
     const val MEDIA_BOOST_KEY = "carlink-media-boost-db"
     /** The physical key code learned as [WheelAction.CARLINK], read in ":aa" at each key press; 0 when none. */
     const val CONTROLS_KEY = "carlink-controls-key"
+    /** The ignored buttons' key codes ([WheelKeys.encodeIgnored]), read in ":aa" at each key press. */
+    const val IGNORED_KEYS = "carlink-ignored-keys"
     const val NAVIGATION_BOOST_KEY = "carlink-navigation-boost-db"
     const val RESUME_MUSIC_KEY = "carlink-resume-music"
 
@@ -315,7 +328,7 @@ object AaSessionSettings {
     private const val MIN_WIDTH_DP = 748
     private const val MIN_HEIGHT_DP = 450
 
-    /** Writes [values] into DiAuto's settings in ":aa". Blocking IPC: call off the main thread. */
+    /** Writes [values] into DiAuto's settings in ":aa". Blocking IPC: call off the main thread. Throws [com.carlink.core.engine.EngineSettingsException] when ":aa" did not take them. */
     fun apply(context: Context, values: AaSessionValues) {
         val bundle = Bundle()
         values.values.forEach { (key, value) ->
@@ -327,6 +340,9 @@ object AaSessionSettings {
                 is Set<*> -> bundle.putStringArrayList(key, ArrayList(value.map { it.toString() }))
             }
         }
-        AndroidAutoSettings.write(context, bundle)
+        com.carlink.core.settings.AppLanguage.forAndroidAuto(context, bundle)
+        if (!AndroidAutoSettings.write(context, bundle)) {
+            throw com.carlink.core.engine.EngineSettingsException("Android Auto did not take its settings")
+        }
     }
 }

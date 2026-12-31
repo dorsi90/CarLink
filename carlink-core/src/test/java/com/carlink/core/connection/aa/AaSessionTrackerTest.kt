@@ -209,9 +209,9 @@ class AaSessionTrackerTest {
         assertEquals(emptyList<AdapterEvent>(), t.onScreen(false, now))
     }
 
-    @Test fun p2pOwnedElsewhereIsAWifiSetupFailureAnotherPathCanAvoid() {
+    @Test fun p2pOwnedElsewhereIsNamedAndAnotherPathCanAvoidIt() {
         val f = wireless().event(EngineEvent.P2P_OWNED_BY_OTHER).failure()
-        assertEquals(FailureReason.WIFI_SETUP_FAILED, f.reason)
+        assertEquals(FailureReason.WIFI_DIRECT_TAKEN, f.reason)
         assertTrue(f.reason.pathRelated)
     }
 
@@ -273,9 +273,10 @@ class AaSessionTrackerTest {
         assertEquals(emptyList<AdapterEvent>(), wireless().event(EngineEvent.USB_PERMISSION_DENIED))
     }
 
-    @Test fun startRefusedAndProcessDeathAreEngineFailures() {
+    @Test fun aDeadProcessIsToldApartFromTheEnginesOwnRefusals() {
         assertEquals(FailureReason.ENGINE, wireless().onEvent(P.KIND_START_REFUSED, null, now).failure().reason)
-        assertEquals(FailureReason.ENGINE, wireless().onProcessDied().failure().reason)
+        assertEquals(FailureReason.ENGINE, wireless().event(EngineEvent.BOOT_LOOP_PAUSE).failure().reason)
+        assertEquals(FailureReason.ENGINE_STOPPED, wireless().onProcessDied().failure().reason)
     }
 
     // ---- session end ----
@@ -330,6 +331,8 @@ class AaSessionTrackerTest {
         assertFalse(t.shouldRepoke(now + 44_000))
         assertTrue(t.shouldRepoke(now + 45_000))
         assertFalse("once per interval", t.shouldRepoke(now + 46_000))
+        t.onWoken(now + 77_000)
+        assertFalse("a wake just asked for is not cut short", t.shouldRepoke(now + 100_000))
         t.state(P.CONNECTION_TRANSPORT_STARTED, firstFrame = true)
         assertFalse(t.shouldRepoke(now + 200_000))
         t.event(EngineEvent.SESSION_ENDED, "userExit=false;clean=false")

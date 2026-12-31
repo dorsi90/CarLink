@@ -14,7 +14,7 @@ enum class ConnectionFailureCause {
      * Android has no Wi-Fi service (#294), no hotspot interface is saved, and none was found. The driver has
      * to enter it in "Hotspot interface (optional)".
      */
-    HOTSPOT_INTERFACE_REQUIRED,
+    HOTSPOT_INTERFACE_REQUIRED, // CarLink: upstream #1400
 }
 
 /** Unlike a [com.shilapi.xcertplay.network.WirelessStartupException], it changes what the screen says, not the retries. */
