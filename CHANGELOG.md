@@ -4,6 +4,10 @@ CarLink's releases, newest first. Versions follow `major.minor.patch`; each one 
 [GitHub](https://github.com/dorsi90/CarLink/releases) with its APK. The text under each version
 is what the in-app update popup shows.
 
+## [1.1.4] - 2027-01-01
+
+- **New setting, "Turn on Wi-Fi automatically":** for stereos that start with Wi-Fi off. When a phone connects, or a wireless start needs Wi-Fi, CarLink switches this screen’s Wi-Fi on and Home shows “Turning on Wi-Fi…” instead of the Wi-Fi-off error. It switches the Wi-Fi off again when the phone’s Bluetooth disconnects, unless a projection is still using it or another connected phone keeps it needed. Wi-Fi you had already turned on is left on. Off by default; Android 10 and newer do not let apps switch Wi-Fi, so the setting is hidden there.
+
 ## [1.1.3] - 2027-01-01
 
 - **Fork sync:** integrates upstream CarLink main through `10403a3c1` (2026-12-31, `test-2026-12-31`): the upstream 1.1.x redesign, fixes and unreleased work, with this fork’s features kept (manual update check from dorsi90/CarLink with Include Beta versions, Italian UI, opt-in diagnostics capture, no GitHub issue report). Sections 1.1.0–1.1.2 below describe upstream releases; the fork keeps manual updates from dorsi90/CarLink and has no GitHub report button.
