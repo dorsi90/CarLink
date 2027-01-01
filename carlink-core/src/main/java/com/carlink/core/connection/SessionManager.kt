@@ -81,6 +81,8 @@ sealed interface SessionState {
         val problems: List<Problem>,
         /** CarLink is switching the car hotspot on itself; the driver only needs its settings if that fails. */
         val turningOnHotspot: Boolean = false,
+        /** CarLink is switching Wi-Fi on itself ("Turn on Wi-Fi automatically"); no error while it runs. */
+        val turningOnWifi: Boolean = false,
         /** The wireless paths this request tried before the one that is blocked. */
         val tried: List<WirelessPath> = emptyList(),
     ) : SessionState
@@ -337,6 +339,13 @@ class SessionManager(
          */
         fun turnOnCarHotspot(done: (Boolean) -> Unit): Boolean = false
 
+        /**
+         * Wi-Fi is off and the driver asked CarLink to turn it on automatically (Settings ›
+         * Connection): turn it on, calling [done] (any thread) with whether it came on; returns
+         * false when it cannot try.
+         */
+        fun turnOnWifi(request: SessionRequest, done: (Boolean) -> Unit): Boolean = false
+
         /** A new start, which may restart a stuck car hotspot once ([StuckHotspot]); retries and recoveries are not one. */
         fun onNewStart() {}
     }
@@ -382,6 +391,8 @@ class SessionManager(
 
     /** The request that already tried to switch the car hotspot on: once per start, not per re-check. */
     private var hotspotTriedFor: SessionRequest? = null
+    /** The request that already tried to switch Wi-Fi on automatically: once per start. */
+    private var wifiTriedFor: SessionRequest? = null
     private var running: Engine? = null
     private var stopping = 0
     private val afterStop = ArrayDeque<() -> Unit>()
@@ -1104,9 +1115,9 @@ class SessionManager(
     fun onSettingsChanged(connectionType: Boolean = false) {
         if (automaticStartsHeld) return
         val blocked = _state.value as? SessionState.Blocked ?: return
-        // The car hotspot is being switched on: its answer starts the session; a check now would cancel it
-        // and show "the car hotspot is off" for good. Another connection type no longer waits for it.
-        if (blocked.turningOnHotspot && !connectionType) return
+        // The car hotspot or Wi-Fi is being switched on: its answer starts the session; a check now would
+        // cancel it and show the error for good. Another connection type no longer waits for it.
+        if ((blocked.turningOnHotspot || blocked.turningOnWifi) && !connectionType) return
         note("settings changed; checking the blocked request again")
         if (connectionType) return retryUsualWay()
         retry()
@@ -1146,7 +1157,7 @@ class SessionManager(
      */
     fun dismissFailure() {
         val s = _state.value
-        if (s !is SessionState.Failed && !(s is SessionState.Blocked && !s.turningOnHotspot)) return
+        if (s !is SessionState.Failed && !(s is SessionState.Blocked && !s.turningOnHotspot && !s.turningOnWifi)) return
         note("driver dismissed the ${s.javaClass.simpleName.lowercase()} screen")
         lastSessionEndedAt = SystemClock.uptimeMillis()
         stop()
@@ -1326,6 +1337,7 @@ class SessionManager(
         quickRetries = 0
         engineDeaths = 0
         wirelessRecoveryCount = 0
+        wifiTriedFor = null
         // Before any engine, warm-up or path: a wireless start cannot work on this stereo.
         if (request.transport == Transport.WIRELESS && !request.selfMode && environment.wirelessUnavailable(request.engine, request.phoneAddress)) {
             note("${request.engine} blocked: wireless is not available on this stereo (external Bluetooth module)")
@@ -1430,6 +1442,25 @@ class SessionManager(
                     }
                 }
                 if (trying) note("switching the car hotspot on") else _state.value = blocked
+            } else if (Problem.WIFI_OFF in problems && wifiTriedFor !== request) {
+                // Wi-Fi is off and the driver asked CarLink to turn it on automatically: switch it on
+                // and start again (once per start). Home shows "Turning on Wi-Fi…", not the error.
+                wifiTriedFor = request
+                val switching = blocked.copy(turningOnWifi = true)
+                _state.value = switching
+                val trying = environment.turnOnWifi(request) { on ->
+                    main.post {
+                        if (sessionToken != token || _state.value !== switching) return@post
+                        note(if (on) "Wi-Fi is on; starting again" else "could not switch Wi-Fi on")
+                        if (on) begin(request, paths, index, sessionToken, phase, notice, warm)
+                        else _state.value = blocked
+                    }
+                }
+                if (trying) {
+                    note("switching Wi-Fi on")
+                    return
+                }
+                _state.value = blocked
             }
             if (problems.all { it in NETWORK_PROBLEMS }) watchForNetwork(request, paths, index, sessionToken) else unwatchNetwork()
             return

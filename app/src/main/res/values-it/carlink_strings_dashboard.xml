@@ -200,6 +200,7 @@
     <string name="carlink_notice_try_direct">Tentativo tramite Wi-Fi Direct</string>
     <string name="carlink_notice_try_hotspot">Tentativo tramite hotspot dell’auto</string>
     <string name="carlink_notice_turning_on_hotspot">Attivazione hotspot auto…</string>
+    <string name="carlink_notice_turning_on_wifi">Attivazione Wi-Fi…</string>
     <string name="carlink_notice_try_same_wifi">Tentativo tramite la tua rete Wi-Fi</string>
     <string name="carlink_notice_try_other">Tentativo con un altro collegamento</string>
     <string name="carlink_notice_retry_dropped">Riconnessione dopo un’interruzione</string>

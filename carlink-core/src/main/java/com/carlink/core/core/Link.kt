@@ -192,6 +192,8 @@ enum class LinkNoticeKind {
     NO_PICTURE,
     /** The car hotspot was off and CarLink is switching it on before it starts. */
     TURNING_ON_HOTSPOT,
+    /** Wi-Fi was off and CarLink is switching it on before it starts ("Turn on Wi-Fi automatically"). */
+    TURNING_ON_WIFI,
     /** The phone turned out to be the other kind, so CarLink switched engines by itself. */
     TYPE_CORRECTED,
 }

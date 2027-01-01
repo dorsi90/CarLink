@@ -31,11 +31,12 @@ object SettingsBackup {
 
     /**
      * Which fields a backup was made with, written as `"fields"`. 1 (no marker) is the list before the audio
-     * levels, audio delay and the rest of [Field.since] 2 were added; 3 added "Turn on Bluetooth". A restore resets a field the backup lacks
-     * only when the backup was made with it, so an older backup leaves the newer settings as they are. Kept
-     * apart from [VERSION]: an older CarLink refuses a higher version but ignores keys it does not know.
+     * levels, audio delay and the rest of [Field.since] 2 were added; 3 added "Turn on Bluetooth"; 4 added
+     * "Turn on Wi-Fi automatically". A restore resets a field the backup lacks only when the backup was made with
+     * it, so an older backup leaves the newer settings as they are. Kept apart from [VERSION]: an older CarLink
+     * refuses a higher version but ignores keys it does not know.
      */
-    const val FIELDS = 3
+    const val FIELDS = 4
 
     private enum class Type { BOOL, INT, FLOAT, STRING }
 
@@ -96,6 +97,7 @@ object SettingsBackup {
         Field(CARLINK, "auto_connect_bluetooth", Type.BOOL),
         Field(CARLINK, "start_on_boot", Type.BOOL),
         Field(CARLINK, "turn_bluetooth_on", Type.BOOL, since = 3),
+        Field(CARLINK, "turn_wifi_on", Type.BOOL, since = 4),
         Field(CARLINK, "wireless_on_external_bluetooth", Type.BOOL),
         Field(CARLINK, "use_android_bluetooth", Type.BOOL),
         Field(CARLINK, "android_auto_on_screen", Type.BOOL),

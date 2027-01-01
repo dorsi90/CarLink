@@ -23,6 +23,9 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- connection/NetworkArrival: a start blocked on the network checks again when one comes up (#144). -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- connection/WifiPower: the optional "Turn on Wi-Fi automatically" setting (Android 9 and older). -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
     <!-- The engines open their projection from the background. -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- Android 17 Local Network Protection: without it a targetSdk 37 app's local IPv4 traffic

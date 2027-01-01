@@ -331,6 +331,9 @@ class DeviceEnvironment(
         return true
     }
 
+    override fun turnOnWifi(request: SessionRequest, done: (Boolean) -> Unit): Boolean =
+        WifiPower.turnOnAndWait(app, "starting ${request.engine}", request.phoneAddress, done = done)
+
     override fun onNewStart() = StuckHotspot.get(app).newStart()
 
     override fun returnHome() = CarLinkCore.config.host.openHome(app, CarLinkHost.OpenReason.UNPLUGGED)

@@ -42,6 +42,42 @@ object Connection {
      * driver who turned Location on from the panel stayed blocked (Galaxy Tab, 2026-10-27).
      */
     private fun watchRadios(app: Context, sessions: SessionManager) {
+        val main = Handler(Looper.getMainLooper())
+        // "Turn on Wi-Fi automatically": the Wi-Fi CarLink switched on is switched off again when the
+        // phone's Bluetooth disconnects, unless a session is using it (then until the session ends).
+        var ownWifiOff = false
+        var pendingWifiOff: Runnable? = null
+        fun turnOffWifiWhenFree(why: String) {
+            if (pendingWifiOff != null) return
+            fun tryOff() {
+                if (sessions.state.value.isActive) {
+                    // Keep checking (backing off after the first few seconds): a session may be active
+                    // for a while (e.g. wired), and a phone that reconnects cancels the turn-off because
+                    // turnOffIfUnclaimed sees it owns Wi-Fi.
+                    var checks = 0
+                    val wait = object : Runnable {
+                        override fun run() {
+                            if (pendingWifiOff !== this) return
+                            if (sessions.state.value.isActive) {
+                                checks++
+                                main.postDelayed(this, if (checks < 10) 1_000 else 5_000)
+                                return
+                            }
+                            pendingWifiOff = null
+                            if (WifiPower.turnOffIfUnclaimed(app, why)) ownWifiOff = true
+                        }
+                    }
+                    pendingWifiOff = wait
+                    main.postDelayed(wait, 1_000)
+                    return
+                }
+                if (WifiPower.turnOffIfUnclaimed(app, why)) ownWifiOff = true
+            }
+            tryOff()
+        }
+        fun onBluetoothGone(address: String?, why: String) {
+            if (WifiPower.noteBluetoothDisconnected(app, address)) turnOffWifiWhenFree(why)
+        }
         val receiver = object : android.content.BroadcastReceiver() {
             override fun onReceive(context: Context, intent: android.content.Intent) {
                 // Wi-Fi's state is a sticky broadcast: registering replays the current one, which is not a change.
@@ -49,21 +85,35 @@ object Connection {
                 // Android Auto's kept Wi-Fi Direct group (grace after Disconnect) goes with its radios and phone.
                 when (intent.action) {
                     android.bluetooth.BluetoothAdapter.ACTION_STATE_CHANGED ->
-                        if (intent.getIntExtra(android.bluetooth.BluetoothAdapter.EXTRA_STATE, -1) == android.bluetooth.BluetoothAdapter.STATE_TURNING_OFF)
+                        if (intent.getIntExtra(android.bluetooth.BluetoothAdapter.EXTRA_STATE, -1) == android.bluetooth.BluetoothAdapter.STATE_TURNING_OFF) {
                             sessions.releaseKeptGroup("Bluetooth off")
+                            onBluetoothGone(null, "Bluetooth turned off")
+                        }
                     android.net.wifi.WifiManager.WIFI_STATE_CHANGED_ACTION ->
                         when (intent.getIntExtra(android.net.wifi.WifiManager.EXTRA_WIFI_STATE, -1)) {
                             android.net.wifi.WifiManager.WIFI_STATE_DISABLING, android.net.wifi.WifiManager.WIFI_STATE_DISABLED -> {
+                                val ours = ownWifiOff
+                                if (intent.getIntExtra(android.net.wifi.WifiManager.EXTRA_WIFI_STATE, -1) == android.net.wifi.WifiManager.WIFI_STATE_DISABLED) {
+                                    ownWifiOff = false
+                                    if (!ours) WifiPower.forgetOwnership(app)
+                                }
                                 sessions.releaseKeptGroup("Wi-Fi off")
                                 // A wireless session waits for Wi-Fi instead of failing (stereos turn it off at ACC off, #167).
-                                sessions.onWifiOff()
+                                // Not when the automatic Wi-Fi just turned it off after the phone disconnected.
+                                if (!ours) sessions.onWifiOff()
                             }
                             // A session held for Wi-Fi starts again; any other blocked start checks again at once.
-                            android.net.wifi.WifiManager.WIFI_STATE_ENABLED -> sessions.onWifiOn()
+                            android.net.wifi.WifiManager.WIFI_STATE_ENABLED -> {
+                                ownWifiOff = false
+                                sessions.onWifiOn()
+                            }
                         }
                     android.bluetooth.BluetoothDevice.ACTION_ACL_DISCONNECTED ->
                         androidx.core.content.IntentCompat.getParcelableExtra(intent, android.bluetooth.BluetoothDevice.EXTRA_DEVICE, android.bluetooth.BluetoothDevice::class.java)
-                            ?.address?.let { sessions.releaseKeptGroup("phone Bluetooth disconnected", it) }
+                            ?.address?.let {
+                                sessions.releaseKeptGroup("phone Bluetooth disconnected", it)
+                                onBluetoothGone(it, "the phone's Bluetooth disconnected")
+                            }
                 }
                 val turnedOn = when (intent.action) {
                     android.location.LocationManager.MODE_CHANGED_ACTION ->

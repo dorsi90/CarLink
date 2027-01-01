@@ -37,6 +37,8 @@
     <string name="carlink_settings_start_boot_detail">Open CarLink when the stereo turns on. Some stereos also need CarLink allowed in their own auto-start list.</string>
     <string name="carlink_settings_turn_bluetooth_on">Turn on Bluetooth</string>
     <string name="carlink_settings_turn_bluetooth_on_detail">For stereos that start with Bluetooth off. CarLink turns this screen’s Bluetooth on when the stereo wakes up and when you open CarLink.</string>
+    <string name="carlink_settings_turn_wifi_on">Turn on Wi-Fi automatically</string>
+    <string name="carlink_settings_turn_wifi_on_detail">For stereos that start with Wi-Fi off. When a phone connects, CarLink turns this screen’s Wi-Fi on, and turns it off again when the phone’s Bluetooth disconnects. Wi-Fi you had already turned on is left on.</string>
     <string name="carlink_settings_paused_title">Automatic connection is paused</string>
     <string name="carlink_settings_paused_body">You disconnected, so CarLink won’t reconnect on its own until you connect again.</string>
     <string name="carlink_settings_resume">Resume</string>

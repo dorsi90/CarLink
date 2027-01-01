@@ -178,6 +178,15 @@ class SessionManagerTest {
             hotspotDone = done
             return true
         }
+        var wifiAvailable = false
+        var wifiTries = 0
+        var wifiDone: ((Boolean) -> Unit)? = null
+        override fun turnOnWifi(request: SessionRequest, done: (Boolean) -> Unit): Boolean {
+            if (!wifiAvailable) return false
+            wifiTries++
+            wifiDone = done
+            return true
+        }
         override fun warmUp(request: SessionRequest, done: () -> Unit): Boolean {
             if (!warmUpAvailable) return false
             warmUps++
@@ -798,6 +807,53 @@ class SessionManagerTest {
         assertTrue((m.state.value as SessionState.Blocked).turningOnHotspot)
         env.hotspotDone!!(false); idle()
         assertFalse((m.state.value as SessionState.Blocked).turningOnHotspot)
+    }
+
+    @Test fun anOffWifiIsSwitchedOnAndTheStartTriedAgain() {
+        problems = { _, _ -> listOf(Problem.WIFI_OFF) }
+        env.wifiAvailable = true
+        val m = manager()
+        m.connect("AA:BB", PhoneKind.ANDROID, "Pixel"); idle()
+        assertEquals(1, env.wifiTries)
+        assertTrue((m.state.value as SessionState.Blocked).turningOnWifi)
+        problems = { _, _ -> emptyList() }
+        env.wifiDone!!(true); idle()
+        assertEquals(1, starts.size)
+    }
+
+    @Test fun anOffWifiThatStaysOffShowsTheBlockedProblem() {
+        problems = { _, _ -> listOf(Problem.WIFI_OFF) }
+        env.wifiAvailable = true
+        val m = manager()
+        m.connect("AA:BB", PhoneKind.IPHONE, "iPhone"); idle()
+        assertTrue((m.state.value as SessionState.Blocked).turningOnWifi)
+        env.wifiDone!!(false); idle()
+        val blocked = m.state.value as SessionState.Blocked
+        assertFalse(blocked.turningOnWifi)
+        assertEquals(listOf(Problem.WIFI_OFF), blocked.problems)
+        assertTrue(starts.isEmpty())
+    }
+
+    @Test fun withoutTheAutomaticWifiSettingAnOffWifiStaysBlocked() {
+        problems = { _, _ -> listOf(Problem.WIFI_OFF) }
+        val m = manager()
+        m.connect("AA:BB", PhoneKind.ANDROID, "Pixel"); idle()
+        val blocked = m.state.value as SessionState.Blocked
+        assertFalse(blocked.turningOnWifi)
+        assertEquals(listOf(Problem.WIFI_OFF), blocked.problems)
+        assertEquals(0, env.wifiTries)
+    }
+
+    @Test fun dismissIsIgnoredWhileWifiIsBeingSwitchedOn() {
+        problems = { _, _ -> listOf(Problem.WIFI_OFF) }
+        env.wifiAvailable = true
+        val m = manager()
+        m.connect("AA:BB", PhoneKind.IPHONE, "iPhone"); idle()
+        m.dismissFailure(); idle()
+        assertTrue(m.state.value is SessionState.Blocked)
+        env.wifiDone!!(false); idle()
+        m.dismissFailure(); idle()
+        assertEquals(SessionState.Idle, m.state.value)
     }
 
     @Test fun aHotspotThatStaysOffIsTriedOnlyOncePerStart() { // #36

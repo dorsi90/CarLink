@@ -22,6 +22,7 @@ import com.carlink.core.detect.PhoneClassifier
 import com.carlink.core.connection.CarLinkCore
 import com.carlink.core.connection.CarLinkHost
 import com.carlink.core.connection.Connection
+import com.carlink.core.connection.WifiPower
 import com.carlink.core.diagnostics.EventLog
 import com.carlink.core.settings.CarLinkPreferences
 
@@ -101,6 +102,8 @@ class SystemEventReceiver : BroadcastReceiver() {
     @SuppressLint("MissingPermission")
     private fun act(context: Context, device: BluetoothDevice, kind: PhoneKind) {
         val address = device.address
+        // "Turn on Wi-Fi automatically": the phone is here, so have the stereo's Wi-Fi ready.
+        WifiPower.turnOnIfWanted(context, "the phone's Bluetooth connected", address)
         // The phone of a running session reconnects its Bluetooth profiles (wireless CarPlay
         // and Android Auto use Bluetooth themselves); bringing Home forward would cover the picture.
         val running = Connection.get(context).state.value

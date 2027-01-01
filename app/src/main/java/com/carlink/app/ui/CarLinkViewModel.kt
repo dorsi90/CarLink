@@ -69,6 +69,8 @@ data class ConnectionPrefs(
     val autoConnectPaused: Boolean,
     /** "Turn on Bluetooth" (#255); null where Android does not let an app do it, and the row is hidden. */
     val turnBluetoothOn: Boolean? = null,
+    /** "Turn on Wi-Fi automatically" (connection/WifiPower); null where Android does not let an app do it. */
+    val turnWifiOn: Boolean? = null,
     /** The floating switcher over the projection (Settings › General). */
     val floatingSwitcher: Boolean = true,
     /** "Wireless through the stereo's Bluetooth module (experimental)" (Settings â€º Connection, advanced). */
@@ -841,6 +843,13 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
         _connection.value = readConnection()
         if (on) com.carlink.core.connection.BluetoothPower.turnOnIfWanted(app, "turning the setting on")
     }
+    fun setTurnWifiOn(on: Boolean) {
+        preferences.turnWifiOn = on
+        if (!on) com.carlink.core.connection.WifiPower.forgetOwnership(app)
+        _connection.value = readConnection()
+        com.carlink.core.diagnostics.EventLog.add("CarLink", "Turn on Wi-Fi automatically: ${if (on) "on" else "off"}")
+        session.onSettingsChanged()
+    }
     fun resumeAutoConnect() { preferences.autoConnectPaused = false; _connection.value = readConnection() }
     fun setWirelessOnExternalBluetooth(on: Boolean) {
         preferences.wirelessOnExternalBluetooth = on
@@ -954,6 +963,7 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
         // Two commit()s to disk and the engine writes: off the main thread.
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             com.carlink.app.ui.settings.SettingsBackup.applyPreferences(app, backup)
+            if (!preferences.turnWifiOn) com.carlink.core.connection.WifiPower.forgetOwnership(app)
             writeAdvanced()
         }
         backup.carBrand?.let(::setCarBrand)
@@ -1018,6 +1028,7 @@ class CarLinkViewModel(application: Application) : AndroidViewModel(application)
     private fun readConnection() = ConnectionPrefs(
         preferences.autoConnectUsb, preferences.autoConnectBluetooth, preferences.startOnBoot, autoConnectPaused = false,
         turnBluetoothOn = preferences.turnBluetoothOn.takeIf { com.carlink.core.connection.BluetoothPower.possible() },
+        turnWifiOn = preferences.turnWifiOn.takeIf { com.carlink.core.connection.WifiPower.possible() },
         floatingSwitcher = uiPreferences.floatingSwitcher, wirelessOnExternalBluetooth = preferences.wirelessOnExternalBluetooth,
         useAndroidBluetooth = preferences.useAndroidBluetooth, useStereoBluetooth = preferences.useStereoBluetooth, rootMode = preferences.rootMode, autoCarHotspot = preferences.autoCarHotspot,
         androidAutoOnScreen = preferences.androidAutoOnScreen,

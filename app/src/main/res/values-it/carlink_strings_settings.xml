@@ -374,6 +374,8 @@
     <string name="carlink_settings_stereo_car_link_detail">Lo disattiva finché non lo scongeli qui. Mentre è attivo usa il modulo Bluetooth dell’autoradio e CarLink non può collegarsi in wireless tramite esso. Mentre è congelato, il suo CarPlay e Android Auto non funzionano. L’autoradio potrebbe chiedere di consentire il debug. Scongelalo prima di disinstallare CarLink.</string>
     <string name="carlink_settings_turn_bluetooth_on">Attiva il Bluetooth</string>
     <string name="carlink_settings_turn_bluetooth_on_detail">Per autoradio che si avviano con il Bluetooth disattivato. CarLink attiva il Bluetooth di questo schermo quando l’autoradio si sveglia e quando apri CarLink.</string>
+    <string name="carlink_settings_turn_wifi_on">Attiva il Wi-Fi automaticamente</string>
+    <string name="carlink_settings_turn_wifi_on_detail">Per autoradio che si avviano con il Wi-Fi disattivato. Quando un telefono si connette, CarLink attiva il Wi-Fi di questo schermo e lo disattiva quando il Bluetooth del telefono si disconnette. Il Wi-Fi che avevi già attivato resta attivo.</string>
     <string name="carlink_stereo_car_link_approve_retry">Se l’autoradio chiede “Consentire il debug USB?”, scegli Consenti sempre. Poi riprova.</string>
     <string name="carlink_stereo_car_link_approve_title">Consenti il debug</string>
     <string name="carlink_stereo_car_link_by_hand_off">Questa autoradio non permette a CarLink di farlo, ma puoi farlo nella pagina dell’app:\n\n• Scegli Disattiva.\n• Nessun pulsante Disattiva? Prova Forza arresto, poi torna qui e tocca Connetti. Alcune autoradio riaprono Car Link 2.0 entro pochi secondi. In tal caso è utile solo il comando qui sotto.\n\nCon un computer e ADB:\n%1$s</string>

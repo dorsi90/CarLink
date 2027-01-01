@@ -145,6 +145,8 @@ interface SettingsActions {
     fun setActAsZLink(on: Boolean) {}
     /** "Turn on Bluetooth" (connection/BluetoothPower, #255). */
     fun setTurnBluetoothOn(on: Boolean) {}
+    /** "Turn on Wi-Fi automatically" (connection/WifiPower). */
+    fun setTurnWifiOn(on: Boolean) {}
     /** "Freeze the stereo's Car Link 2.0" (connection/StereoCarLink): the car may ask to allow debugging. */
     fun setStereoCarLinkOff(off: Boolean) {}
     /** An Advanced view is open (true) or closed: the engines' values are read only while one is. */

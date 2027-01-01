@@ -24,6 +24,11 @@ class CarLinkPreferences(context: Context) {
         get() = prefs.getBoolean(KEY_TURN_BLUETOOTH_ON, false)
         set(value) = prefs.edit().putBoolean(KEY_TURN_BLUETOOTH_ON, value).apply()
 
+    /** Turn Wi-Fi on as a phone connects and off again when Bluetooth disconnects (connection/WifiPower). */
+    var turnWifiOn: Boolean
+        get() = prefs.getBoolean(KEY_TURN_WIFI_ON, false)
+        set(value) = prefs.edit().putBoolean(KEY_TURN_WIFI_ON, value).apply()
+
     /** Open the host's main screen when the car starts. */
     var startOnBoot: Boolean
         get() = prefs.getBoolean(KEY_START_ON_BOOT, false)
@@ -120,6 +125,7 @@ class CarLinkPreferences(context: Context) {
         private const val KEY_AUTO_BLUETOOTH = "auto_connect_bluetooth"
         private const val KEY_START_ON_BOOT = "start_on_boot"
         private const val KEY_TURN_BLUETOOTH_ON = "turn_bluetooth_on"
+        private const val KEY_TURN_WIFI_ON = "turn_wifi_on"
         private const val KEY_WIRELESS_EXTERNAL_BT = "wireless_on_external_bluetooth"
         private const val KEY_USE_ANDROID_BT = "use_android_bluetooth"
         private const val KEY_USE_STEREO_BT = "use_stereo_bluetooth"
