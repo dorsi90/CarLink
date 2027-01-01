@@ -2,9 +2,9 @@
 
 | Ready | Connecting | Car brand |
 |---|---|---|
-| ![Home, ready to connect](https://raw.githubusercontent.com/F-e-n-y-x/CarLink/{{TAG}}/docs/screenshots/home/home_ready-phone_tablet_dark.webp) | ![Connecting by cable](https://raw.githubusercontent.com/F-e-n-y-x/CarLink/{{TAG}}/docs/screenshots/home/home_connecting-carplay-usb_tablet_dark.webp) | ![Setup: what the screen is in](https://raw.githubusercontent.com/F-e-n-y-x/CarLink/{{TAG}}/docs/screenshots/setup/setup_device-car_tablet_dark.webp) |
+| ![Home, ready to connect](https://raw.githubusercontent.com/dorsi90/CarLink/{{TAG}}/docs/screenshots/home/home_ready-phone_tablet_dark.webp) | ![Connecting by cable](https://raw.githubusercontent.com/dorsi90/CarLink/{{TAG}}/docs/screenshots/home/home_connecting-carplay-usb_tablet_dark.webp) | ![Setup: what the screen is in](https://raw.githubusercontent.com/dorsi90/CarLink/{{TAG}}/docs/screenshots/setup/setup_device-car_tablet_dark.webp) |
 
-More in the [screenshot gallery](https://github.com/F-e-n-y-x/CarLink/tree/{{TAG}}/docs/screenshots).
+More in the [screenshot gallery](https://github.com/dorsi90/CarLink/tree/{{TAG}}/docs/screenshots).
 
 ## Download and install
 
@@ -20,8 +20,8 @@ Not sure: **{{APK}}** works on all of them; it is only larger. You need only one
 3. Open CarLink and follow the first-time setup. Then plug in your phone, or pair it once over
    Bluetooth for wireless.
 
-After that, CarLink finds new releases itself, downloads the APK that matches the stereo and asks
-before installing it (Settings › About › Check for updates).
+After that, to update tap **Settings › About › Check for updates**: CarLink downloads the APK that
+matches the stereo and asks before installing it.
 
 **Needs:** Android 7.1 or newer (ARM or x86) on the stereo or tablet. An iPhone gets CarPlay, an
 Android phone gets Android Auto. Wireless needs Bluetooth and Wi-Fi on both sides; USB needs only
@@ -46,7 +46,7 @@ Auto does not depend on it.
 
 ## Source and license
 
-Source for this release: [{{TAG}}](https://github.com/F-e-n-y-x/CarLink/tree/{{TAG}}).
+Source for this release: [{{TAG}}](https://github.com/dorsi90/CarLink/tree/{{TAG}}).
 CarLink is AGPL-3.0. It is built on [DiPlay](https://github.com/shihabal3amri/DiPlay) (CarPlay,
 GPL-3.0) and [DiAuto](https://github.com/shihabal3amri/DiAuto) (Android Auto, AGPL-3.0).
 CarLink is not affiliated with Apple or Google; CarPlay is a trademark of Apple Inc. and Android

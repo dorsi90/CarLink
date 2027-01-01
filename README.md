@@ -223,7 +223,7 @@ Monthly or one-time, by card, straight through GitHub (GitHub takes no fee).
 | **Name** | Ayush Soni |
 | **Apps** | Google Pay, PhonePe, Paytm, BHIM or any UPI app (India) |
 
-Can't send money? Star the repository, [report a problem](https://github.com/F-e-n-y-x/CarLink/issues)
+Can't send money? Star the repository, [report a problem](https://github.com/dorsi90/CarLink/issues)
 with your stereo's log, or tell another driver. It helps just as much.
 
 ### Sponsors

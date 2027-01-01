@@ -144,7 +144,7 @@ internal fun InstrumentHome(ui: HomeUi, actions: HomeActions, local: HomeLocal) 
             TopBar(ui, onDiagnostics = { actions.navigate(Route.DIAGNOSTICS) },
                 onSettings = { actions.navigate(Route.SETTINGS) })
             if (ui.overlayAsk && OverlayAsk.showsIn(mode)) InstrumentOverlayAsk(actions)
-            if (ui.finishCount > 0 && mode != HomeMode.PERMISSION) {
+            if (ui.finishCount > 0 && OverlayAsk.showsIn(mode)) {
                 FinishSetupCard(ui.finishCount) { actions.navigate(Route.SETUP_FINISH) }
             }
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
@@ -292,7 +292,7 @@ private fun TopBar(ui: HomeUi, onDiagnostics: () -> Unit, onSettings: () -> Unit
         Spacer(Modifier.weight(1f))
         // The session phone's battery where the session names one, else the usual phone's.
         val sessionPhone = ui.home.link.phoneName?.let { n -> ui.home.phones.firstOrNull { it.name == n } }
-        BatteryChips((sessionPhone ?: ui.home.defaultPhone)?.address)
+        BatteryChips((sessionPhone ?: ui.home.usualPhone)?.address)
         Spacer(Modifier.width(dimens.gutter * 0.6f))
         // The Flow dock's Diagnostics cell: even when idle, a tap from Home reaches it.
         RoundGlassIconButton(R.drawable.carlink_ic_monitor_heart, stringResource(R.string.carlink_home_diagnostics), onDiagnostics)
@@ -328,9 +328,9 @@ private fun HomeDial(mode: HomeMode, ui: HomeUi, modifier: Modifier) {
     val kind = when (link.engine) {
         Engine.CARPLAY -> PhoneKind.IPHONE
         Engine.ANDROID_AUTO -> PhoneKind.ANDROID
-        null -> ui.home.defaultPhone?.kind ?: PhoneKind.UNKNOWN
+        null -> ui.home.usualPhone?.kind ?: PhoneKind.UNKNOWN
     }
-    val engine = link.engine?.let { engineName(it) } ?: ui.home.defaultPhone?.kind?.engine?.let { engineName(it) }
+    val engine = link.engine?.let { engineName(it) } ?: ui.home.usualPhone?.kind?.engine?.let { engineName(it) }
     LinkDial(reading, modifier) {
         BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             val side = maxWidth
@@ -425,7 +425,6 @@ private fun ColumnScope.HeroCopy(mode: HomeMode, ui: HomeUi, actions: HomeAction
     val link = ui.home.link
     val engine = link.engine?.let { engineName(it) } ?: ""
     val phone = ui.home.defaultPhone
-    val phoneName = isolate(link.phoneName ?: phone?.name ?: stringResource(R.string.carlink_home_kind_iphone))
 
     val eyebrow = when (mode) {
         HomeMode.PERMISSION -> R.string.carlink_home_eyebrow_setup

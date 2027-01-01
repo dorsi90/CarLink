@@ -1799,9 +1799,20 @@ class SessionManagerTest {
         m.onWifiOn(); advance(SessionManager.NETWORK_SETTLE_MILLIS); idle()
         assertEquals("the Wi-Fi settle does not start while held", 1, starts.size)
         assertTrue(m.state.value is SessionState.Blocked)
-        m.holdAutomaticStartsForUpdate(false)
-        m.connect("CC:DD", PhoneKind.IPHONE, "iPhone"); idle()
-        assertEquals(2, starts.size)
+        m.holdAutomaticStartsForUpdate(false); idle()
+        assertEquals("closing the update checks the blocked start again", 2, starts.size)
+        assertTrue(m.state.value.isActive)
+    }
+
+    @Test fun updateHoldPreventsAutomaticWrongTypeSwitch() {
+        env.wrong = android()
+        val m = manager()
+        m.holdAutomaticStartsForUpdate(true)
+        m.connect("AA:BB", PhoneKind.IPHONE, "S25"); idle()
+        carPlay.emit(AdapterEvent.Retrying(1, FailureReason.BLUETOOTH)); idle()
+        assertEquals(1, starts.size)
+        assertEquals(LinkProblem.WRONG_PHONE_TYPE, m.state.value.toLinkState().problem)
+        assertFalse(carPlay.session)
     }
 
     @Test fun updateHoldPreventsServicesFromSwitchingTheEngine() {

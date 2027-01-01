@@ -67,7 +67,7 @@
     <string name="carlink_home_error_wifi_not_joined_body">Za Isti Wi-Fi morata biti ta zaslon in telefon v istem omrežju.</string>
     <string name="carlink_home_error_engine_title">Povezava ni uspela</string>
     <!-- %1$s = CarPlay or Android Auto -->
-    <string name="carlink_home_error_engine_body">%1$s se je nepričakovano ustavil. Če se to ponavlja, pošljite poročilo.</string>
+    <string name="carlink_home_error_engine_body">%1$s se je nepričakovano ustavil. Če se to ponavlja, delite dnevnik v Diagnostiki.</string>
 
     <string name="carlink_battery_car">Avto</string>
     <string name="carlink_battery_phone">Telefon</string>
@@ -248,7 +248,7 @@
     <string name="carlink_home_error_wifi_other_body">Je v omrežju %1$s, Isti Wi-Fi pa je nastavljen za %2$s.</string>
     <string name="carlink_home_use_wifi_instead">Dodaj %1$s</string>
     <string name="carlink_home_error_bt_unusable_title">Bluetooth tega zaslona ne doseže telefonov</string>
-    <string name="carlink_home_error_bt_unusable_body">Androidov Bluetooth se tukaj ne odziva, zato uporabite kabel. Poročilo nam pomaga dodati brezžično povezavo.</string>
+    <string name="carlink_home_error_bt_unusable_body">Androidov Bluetooth se tukaj ne odziva, zato uporabite kabel. Diagnostika ima morda več podatkov.</string>
     <string name="carlink_home_error_weak_title">Povezava je bila prekinjena</string>
     <string name="carlink_home_error_weak_body">Telefon držite blizu tega zaslona, nato poskusite znova.</string>
     <!-- #126: the screen's video decoder failed on every try: the picture is too big for it, the connection is fine. -->

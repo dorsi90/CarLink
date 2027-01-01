@@ -67,7 +67,7 @@
     <string name="carlink_home_error_wifi_not_joined_body">Para usar Mesmo Wi-Fi, esta tela e o celular precisam estar na mesma rede.</string>
     <string name="carlink_home_error_engine_title">Não foi possível conectar</string>
     <!-- %1$s = CarPlay or Android Auto -->
-    <string name="carlink_home_error_engine_body">O %1$s parou de repente. Se continuar acontecendo, envie um relatório.</string>
+    <string name="carlink_home_error_engine_body">O %1$s parou de repente. Se continuar acontecendo, compartilhe o registro em Diagnóstico.</string>
     <string name="carlink_battery_car">Carro</string>
     <string name="carlink_battery_phone">Celular</string>
     <string name="carlink_battery_device">Este dispositivo</string>
@@ -245,7 +245,7 @@
     <string name="carlink_home_error_wifi_other_body">Ela está em %1$s, mas Mesmo Wi-Fi está configurado para %2$s.</string>
     <string name="carlink_home_use_wifi_instead">Adicionar %1$s</string>
     <string name="carlink_home_error_bt_unusable_title">O Bluetooth desta tela não acessa celulares</string>
-    <string name="carlink_home_error_bt_unusable_body">O Bluetooth do Android não responde aqui, então use um cabo. Um relatório nos ajuda a adicionar a conexão sem fio.</string>
+    <string name="carlink_home_error_bt_unusable_body">O Bluetooth do Android não responde aqui, então use um cabo. Diagnóstico pode ter mais informações.</string>
     <string name="carlink_home_error_weak_title">A conexão foi interrompida</string>
     <string name="carlink_home_error_weak_body">Deixe o celular perto desta tela e tente de novo.</string>
     <!-- #126: the screen's video decoder failed on every try: the picture is too big for it, the connection is fine. -->

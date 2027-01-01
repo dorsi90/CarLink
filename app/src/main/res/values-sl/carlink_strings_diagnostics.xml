@@ -171,7 +171,7 @@
     <string name="carlink_diag_log_filter_all">Vse</string>
     <string name="carlink_diag_log_share">Deli dnevnik</string>
     <string name="carlink_diag_log_copy">Kopiraj celoten dnevnik</string>
-    <string name="carlink_diag_log_copied">Celoten dnevnik je kopiran. Prilepite ga v prijavo na GitHubu.</string>
+    <string name="carlink_diag_log_copied">Celoten dnevnik je kopiran.</string>
     <string name="carlink_diag_log_share_subject">Dnevnik povezav CarLink</string>
     <string name="carlink_diag_log_share_chooser">Deli dnevnik povezav</string>
     <string name="carlink_diag_log_loading">Branje dnevnikov …</string>

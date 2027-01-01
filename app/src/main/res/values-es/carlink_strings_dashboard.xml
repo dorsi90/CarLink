@@ -67,7 +67,7 @@
     <string name="carlink_home_error_wifi_not_joined_body">Con «Misma red Wi-Fi», esta pantalla y tu móvil deben estar en la misma red.</string>
     <string name="carlink_home_error_engine_title">No se pudo conectar</string>
     <!-- %1$s = CarPlay or Android Auto -->
-    <string name="carlink_home_error_engine_body">%1$s se ha cerrado inesperadamente. Si vuelve a pasar, envía un informe.</string>
+    <string name="carlink_home_error_engine_body">%1$s se detuvo inesperadamente. Si sigue ocurriendo, comparte el registro desde Diagnóstico.</string>
 
     <string name="carlink_battery_car">Coche</string>
     <string name="carlink_battery_phone">Móvil</string>
@@ -245,7 +245,7 @@
     <string name="carlink_home_error_wifi_other_body">Está en %1$s, pero «Misma red Wi-Fi» está configurado para %2$s.</string>
     <string name="carlink_home_use_wifi_instead">Añadir %1$s</string>
     <string name="carlink_home_error_bt_unusable_title">El Bluetooth de la pantalla no llega al móvil</string>
-    <string name="carlink_home_error_bt_unusable_body">El Bluetooth de Android no responde aquí: usa un cable. Un informe nos ayuda a añadir la conexión sin cables.</string>
+    <string name="carlink_home_error_bt_unusable_body">El Bluetooth de Android no responde aquí, así que usa un cable. Diagnóstico puede tener más información.</string>
     <string name="carlink_home_error_weak_title">Se ha cortado la conexión</string>
     <string name="carlink_home_error_weak_body">Deja el móvil cerca de esta pantalla y vuelve a intentarlo.</string>
     <!-- #126: the screen's video decoder failed on every try: the picture is too big for it, the connection is fine. -->

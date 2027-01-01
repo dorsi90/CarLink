@@ -90,6 +90,21 @@ A future DiPlay update must compare against the current tree, not just `573c049d
   `bt_unusable` failure strings, `docs/FAILURES.md`, `bug_report.yml`, diagnostics comments and
   flagged the upstream 1.1.x changelog sections in `[Unreleased]`; dropped an unused import.
 
+### Second clean-context review (2027-01-01)
+
+- `switchEngine` now checks `automaticStartsHeld` (the wrong-phone-type auto-switch during an
+  attempt was a remaining bypass); test added.
+- `InstrumentHome` gates Finish setup with `OverlayAsk.showsIn(mode)` like Flow, and uses
+  `usualPhone` for battery/dial/hero fallbacks instead of `defaultPhone`.
+- Blocked automatic starts dropped while held are rechecked when the hold ends (unless the
+  driver paused auto-connect); test updated to assert release resumes the Wi-Fi-blocked start.
+- Spanish, French, Brazilian Portuguese and Slovenian strings for the two failure bodies and
+  "full log copied" no longer mention sending GitHub reports; user-facing issue/security/docs
+  links and the fork updater/package/certificate in `SECURITY.md` and release footer point to
+  the fork.
+- Review found no secrets, no report code/API left, manual-only update flow and vendor hooks
+  intact.
+
 ## Checks run for this sync
 
 - `python -I scripts/resource_collisions.py --check` — passed (89 reviewed collisions, 0 unreviewed).

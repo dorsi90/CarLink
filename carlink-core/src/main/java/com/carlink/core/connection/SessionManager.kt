@@ -351,6 +351,9 @@ class SessionManager(
         if (automaticStartsHeld == held) return
         automaticStartsHeld = held
         note("automatic starts ${if (held) "held for update" else "released after update"}")
+        // A blocked automatic start whose trigger arrived while held (Wi-Fi back, privacy switch,
+        // network watch) is checked again now that the update is over; the driver's pause still wins.
+        if (!held && !environment.autoConnectPaused) onSettingsChanged()
     }
 
     private val _pendingSwitch = MutableStateFlow<SessionRequest?>(null)
@@ -1895,6 +1898,7 @@ class SessionManager(
     /** Starts [request] again with the engine [wrong] points to; false when the driver has to decide, or it was switched before. */
     private fun switchEngine(request: SessionRequest, wrong: KindEvidence.WrongType): Boolean {
         val engine = wrong.likely.engine ?: return false
+        if (automaticStartsHeld) { note("${request.engine}: automatic switch to $engine held for update"); return false }
         if (!wrong.autoSwitch || request.correctedFrom != null) return false
         note("${request.engine}: the phone is ${wrong.likely} (${wrong.evidence}); switching to $engine")
         start(request.copy(engine = engine, correctedFrom = request.engine))

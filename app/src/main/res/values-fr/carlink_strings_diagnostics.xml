@@ -165,7 +165,7 @@
     <string name="carlink_diag_log_filter_all">Tout</string>
     <string name="carlink_diag_log_share">Partager le journal</string>
     <string name="carlink_diag_log_copy">Copier tout le journal</string>
-    <string name="carlink_diag_log_copied">Journal copié. Collez-le dans votre signalement sur GitHub.</string>
+    <string name="carlink_diag_log_copied">Journal complet copié.</string>
     <string name="carlink_diag_log_share_subject">Journal de connexion CarLink</string>
     <string name="carlink_diag_log_share_chooser">Partager le journal de connexion</string>
     <string name="carlink_diag_log_loading">Lecture du journal…</string>
