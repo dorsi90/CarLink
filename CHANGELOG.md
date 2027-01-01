@@ -4,7 +4,7 @@ CarLink's releases, newest first. Versions follow `major.minor.patch`; each one 
 [GitHub](https://github.com/dorsi90/CarLink/releases) with its APK. The text under each version
 is what the in-app update popup shows.
 
-## [Unreleased]
+## [1.1.3] - 2027-01-01
 
 - **Fork sync:** integrates upstream CarLink main through `10403a3c1` (2026-12-31, `test-2026-12-31`): the upstream 1.1.x redesign, fixes and unreleased work, with this fork’s features kept (manual update check from dorsi90/CarLink with Include Beta versions, Italian UI, opt-in diagnostics capture, no GitHub issue report). Sections 1.1.0–1.1.2 below describe upstream releases; the fork keeps manual updates from dorsi90/CarLink and has no GitHub report button.
 - **Freeze Car Link 2.0 (FYT stereos):** when the stereo's own Car Link 2.0 blocks the Bluetooth module, the failure screen has a **Freeze** button that turns it off and connects again. The switch in Settings › Connection is now called "Freeze the stereo's Car Link 2.0". Without ADB or root, CarLink explains how to turn on ADB on the stereo. Thanks to @wipika for the idea (#126).
